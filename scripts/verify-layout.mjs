@@ -16,6 +16,10 @@ const upstream = readJson('upstream.json')
 const plugin = readJson('dsh-plugin-desktop/package.json')
 const fabric = readJson('dsh-community-fabric/package.json')
 const market = readJson('dsh-community-market/package.json')
+const shuangyuanMarket = readJson('dsh-shuangyuan-market/package.json')
+const kexiaoda = readJson('dsh-plugin-kexiaoda/package.json')
+const qunxing = readJson('dsh-plugin-qunxing/package.json')
+const qianchuan = readJson('dsh-plugin-qianchuan/package.json')
 const upstreamPackage = readJson('deepseek-harness/package.json')
 const noteDirectory = '.agents/notes/implemented/process'
 const noteName = '2026-08-15-pinned-upstream-and-isolated-yarn-workspace'
@@ -29,18 +33,30 @@ if (JSON.stringify(workspace.workspaces) !== JSON.stringify([
   'dsh-plugin-desktop',
   'dsh-community-fabric',
   'dsh-community-market',
+  'dsh-shuangyuan-market',
+  'dsh-plugin-kexiaoda',
+  'dsh-plugin-qunxing',
+  'dsh-plugin-qianchuan',
 ])) {
-  fail('the root Yarn workspace must contain the desktop, community-fabric, and community-market packages')
+  fail('the root Yarn workspace must contain the desktop, community-fabric, community-market, shuangyuan-market, kexiaoda, qunxing, and qianchuan packages')
 }
 for (const [name, manifest] of [
   ['dsh-plugin-desktop', plugin],
   ['dsh-community-fabric', fabric],
   ['dsh-community-market', market],
+  ['dsh-shuangyuan-market', shuangyuanMarket],
+  ['dsh-plugin-kexiaoda', kexiaoda],
+  ['dsh-plugin-qunxing', qunxing],
+  ['dsh-plugin-qianchuan', qianchuan],
 ]) {
   if (manifest.packageManager !== undefined) fail(`${name} must inherit the root Yarn release`)
 }
 if (fabric.name !== 'dsh-community-fabric') fail('the Fabric workspace must own dsh-community-fabric')
 if (market.name !== 'dsh-community-market') fail('the market workspace must own dsh-community-market')
+if (shuangyuanMarket.name !== 'dsh-shuangyuan-market') fail('the shuangyuan market workspace must own dsh-shuangyuan-market')
+if (kexiaoda.name !== 'dsh-plugin-kexiaoda') fail('the kexiaoda workspace must own dsh-plugin-kexiaoda')
+if (qunxing.name !== 'dsh-plugin-qunxing') fail('the qunxing workspace must own dsh-plugin-qunxing')
+if (qianchuan.name !== 'dsh-plugin-qianchuan') fail('the qianchuan workspace must own dsh-plugin-qianchuan')
 const claudePath = resolve(root, 'CLAUDE.md')
 const claudeStat = lstatSync(claudePath)
 // Windows checkouts materialize the symlink as a regular file holding the
@@ -60,6 +76,14 @@ for (const legacyFile of [
   'dsh-community-fabric/pnpm-workspace.yaml',
   'dsh-community-market/pnpm-lock.yaml',
   'dsh-community-market/pnpm-workspace.yaml',
+  'dsh-shuangyuan-market/pnpm-lock.yaml',
+  'dsh-shuangyuan-market/pnpm-workspace.yaml',
+  'dsh-plugin-kexiaoda/pnpm-lock.yaml',
+  'dsh-plugin-kexiaoda/pnpm-workspace.yaml',
+  'dsh-plugin-qunxing/pnpm-lock.yaml',
+  'dsh-plugin-qunxing/pnpm-workspace.yaml',
+  'dsh-plugin-qianchuan/pnpm-lock.yaml',
+  'dsh-plugin-qianchuan/pnpm-workspace.yaml',
 ]) {
   if (existsSync(resolve(root, legacyFile))) fail(`${legacyFile} must not exist`)
 }
@@ -78,6 +102,10 @@ for (const [owner, manifest] of [
   ['desktop', plugin],
   ['fabric', fabric],
   ['market', market],
+  ['shuangyuan-market', shuangyuanMarket],
+  ['kexiaoda', kexiaoda],
+  ['qunxing', qunxing],
+  ['qianchuan', qianchuan],
 ]) {
   for (const field of ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies', 'resolutions']) {
     for (const [name, range] of Object.entries(manifest[field] ?? {})) {

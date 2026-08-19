@@ -1,6 +1,11 @@
 import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it, vi } from 'vitest'
 import { releaseMac, type MacReleaseOptions } from '../scripts/release-mac.ts'
+import { electronBuilderBrandArgs } from '../scripts/brand-packaging.ts'
+import { loadWorkspaceDesktopBrand } from '../scripts/brand-workspace.ts'
+
+const officialBrand = loadWorkspaceDesktopBrand(fileURLToPath(new URL('../../', import.meta.url)), 'default')
 
 const DEVELOPER_ID_OUTPUT = `
   1) 0123456789ABCDEF "Developer ID Application: Mengxin Yang (TEAM123456)"
@@ -35,6 +40,7 @@ function baseOptions(
     },
     log: message => logs.push(message),
     prepareRuntime: () => undefined,
+    brand: officialBrand,
   }
 }
 
@@ -73,6 +79,7 @@ describe('macOS release command boundary', () => {
         '--config.forceCodeSigning=true', '--config.mac.notarize=true',
         '--config.npmRebuild=false',
         '--config.directories.output=/repo/dsh-plugin-desktop/dist/mac-release',
+        ...electronBuilderBrandArgs(officialBrand),
       ],
       cwd: '/repo/dsh-plugin-desktop',
       env: {

@@ -11,7 +11,11 @@
   "workspaces": [
     "dsh-plugin-desktop",
     "dsh-community-fabric",
-    "dsh-community-market"
+    "dsh-community-market",
+    "dsh-shuangyuan-market",
+    "dsh-plugin-kexiaoda",
+    "dsh-plugin-qunxing",
+    "dsh-plugin-qianchuan"
   ],
   "resolutions": {
     "app-builder-lib@npm:26.15.7": "patch:app-builder-lib@npm%3A26.15.7#./patches/app-builder-lib@26.15.7.patch",
@@ -51,18 +55,18 @@
     }
   },
   "scripts": {
-    "build": "yarn workspace dsh-community-market build && yarn workspace dsh-plugin-desktop build",
-    "typecheck": "yarn workspace dsh-plugin-desktop typecheck && yarn workspace dsh-community-market typecheck",
-    "test": "yarn workspace dsh-plugin-desktop test && yarn workspace dsh-community-market test",
+    "build": "yarn workspace dsh-shuangyuan-market build && yarn workspace dsh-plugin-kexiaoda build && yarn workspace dsh-plugin-qunxing build && yarn workspace dsh-plugin-qianchuan build && yarn workspace dsh-plugin-desktop build",
+    "typecheck": "yarn workspace dsh-plugin-desktop typecheck && yarn workspace dsh-shuangyuan-market typecheck && yarn workspace dsh-plugin-kexiaoda typecheck && yarn workspace dsh-plugin-qunxing typecheck && yarn workspace dsh-plugin-qianchuan typecheck",
+    "test": "yarn workspace dsh-plugin-desktop test && yarn workspace dsh-shuangyuan-market test && yarn workspace dsh-plugin-kexiaoda test && yarn workspace dsh-plugin-qunxing test && yarn workspace dsh-plugin-qianchuan test",
     "check:layout": "node scripts/verify-layout.mjs",
-    "check": "yarn check:layout && yarn workspace dsh-community-fabric check && yarn workspace dsh-community-market check && yarn workspace dsh-plugin-desktop check",
-    "dev": "yarn workspace dsh-community-market build && yarn workspace dsh-plugin-desktop dev",
+    "check": "yarn check:layout && yarn workspace dsh-community-fabric check && yarn workspace dsh-community-market check && yarn workspace dsh-shuangyuan-market check && yarn workspace dsh-plugin-kexiaoda check && yarn workspace dsh-plugin-qunxing check && yarn workspace dsh-plugin-qianchuan check && yarn workspace dsh-plugin-desktop check",
+    "dev": "yarn workspace dsh-shuangyuan-market build && yarn workspace dsh-plugin-kexiaoda build && yarn workspace dsh-plugin-qunxing build && yarn workspace dsh-plugin-qianchuan build && yarn workspace dsh-plugin-desktop dev",
     "start": "yarn workspace dsh-plugin-desktop start",
-    "package:dir": "yarn workspace dsh-community-market build && yarn workspace dsh-plugin-desktop package:dir",
-    "dist:mac": "yarn workspace dsh-community-market build && yarn workspace dsh-plugin-desktop dist:mac",
-    "dist:mac-smoke": "yarn workspace dsh-community-market build && yarn workspace dsh-plugin-desktop dist:mac-smoke",
-    "dist:win": "yarn workspace dsh-community-market build && yarn workspace dsh-plugin-desktop dist:win",
-    "dist:win-portable": "yarn workspace dsh-community-market build && yarn workspace dsh-plugin-desktop dist:win-portable",
+    "package:dir": "yarn workspace dsh-shuangyuan-market build && yarn workspace dsh-plugin-kexiaoda build && yarn workspace dsh-plugin-qunxing build && yarn workspace dsh-plugin-qianchuan build && yarn workspace dsh-plugin-desktop package:dir",
+    "dist:mac": "yarn workspace dsh-shuangyuan-market build && yarn workspace dsh-plugin-kexiaoda build && yarn workspace dsh-plugin-qunxing build && yarn workspace dsh-plugin-qianchuan build && yarn workspace dsh-plugin-desktop dist:mac",
+    "dist:mac-smoke": "yarn workspace dsh-shuangyuan-market build && yarn workspace dsh-plugin-kexiaoda build && yarn workspace dsh-plugin-qunxing build && yarn workspace dsh-plugin-qianchuan build && yarn workspace dsh-plugin-desktop dist:mac-smoke",
+    "dist:win": "yarn workspace dsh-shuangyuan-market build && yarn workspace dsh-plugin-kexiaoda build && yarn workspace dsh-plugin-qunxing build && yarn workspace dsh-plugin-qianchuan build && yarn workspace dsh-plugin-desktop dist:win",
+    "dist:win-portable": "yarn workspace dsh-shuangyuan-market build && yarn workspace dsh-plugin-kexiaoda build && yarn workspace dsh-plugin-qunxing build && yarn workspace dsh-plugin-qianchuan build && yarn workspace dsh-plugin-desktop dist:win-portable",
     "upstream:version": "cd deepseek-harness && corepack pnpm --version",
     "upstream:install": "cd deepseek-harness && corepack pnpm install --frozen-lockfile",
     "upstream:build": "cd deepseek-harness && corepack pnpm run build"

@@ -1,0 +1,16 @@
+{
+  "id": "qunxing",
+  "productName": "群兴电商Agent",
+  "userDataName": "Qunxing",
+  "windowTitle": "群兴电商Agent",
+  "appId": "cn.qunxing.agent",
+  "artifactPrefix": "Qunxing",
+  "shortcutName": "群兴电商Agent",
+  "companyName": "群兴",
+  "copyright": "Copyright © 群兴",
+  "trayColor": "#00B9F2",
+  "updatesEnabled": false,
+  "plugins": [
+    "dsh-plugin-qunxing"
+  ]
+}

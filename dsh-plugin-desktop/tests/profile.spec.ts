@@ -115,6 +115,26 @@ describe('desktop profile composition', {
       'third-party-one',
       'third-party-two',
     ])
+    expect(desktopBundleList([
+      '@deepseek-ai/dsh-base',
+      'third-party-one',
+    ], ['brand-owned-plugin'])).toEqual([
+      '@deepseek-ai/dsh-base',
+      '@deepseek-ai/dsh-web-app',
+      'brand-owned-plugin',
+      'third-party-one',
+    ])
+    expect(desktopBundleList([
+      '@deepseek-ai/dsh-base',
+      '@deepseek-ai/dsh-web-app',
+      'brand-owned-plugin',
+      'third-party-one',
+    ], ['brand-owned-plugin'])).toEqual([
+      '@deepseek-ai/dsh-base',
+      '@deepseek-ai/dsh-web-app',
+      'brand-owned-plugin',
+      'third-party-one',
+    ])
   })
 
   it('repairs a base-only CLI profile without replacing dependencies', () => {
@@ -252,6 +272,42 @@ describe('desktop profile composition', {
     expect(rows.find(row => row.id === 'desktop-profiles')).toEqual(expect.objectContaining({
       name: 'dsh-plugin-desktop/profiles',
     }))
+  })
+
+  it('composes brand-owned plugins as ordinary profile bundles', () => {
+    const home = temporaryHome()
+    const packageName = 'brand-owned-plugin'
+    installBundle(home, packageName, [
+      '- insert:',
+      '    - id: brand-owned-plugin',
+      `      name: '${packageName}'`,
+      '',
+    ].join('\n'))
+    const prepared = prepareDesktopProfile(
+      undefined,
+      home,
+      'darwin',
+      'desktop',
+      undefined,
+      { brandPlugins: [packageName] },
+    )
+    const rows = composeEntries([prepared.patches])
+    expect(rows.find(row => row.id === 'brand-owned-plugin')).toEqual({
+      id: 'brand-owned-plugin',
+      name: packageName,
+    })
+    for (const [id, name] of [
+      ['ui-layout', '@deepseek-ai/dsh-client-ui-layout'],
+      ['ui-sidebar', '@deepseek-ai/dsh-client-ui-sidebar'],
+      ['ui-conversation', '@deepseek-ai/dsh-client-ui-conversation'],
+    ] as const) {
+      expect(rows.find(row => row.id === id)).toEqual(expect.objectContaining({ name }))
+      expect(rows.find(row => row.id === id)?.disabled).toBeFalsy()
+    }
+
+    const isolatedHome = temporaryHome()
+    const isolated = prepareDesktopProfile(undefined, isolatedHome, 'darwin')
+    expect(composeEntries([isolated.patches]).find(row => row.id === 'brand-owned-plugin')).toBeUndefined()
   })
 
   it('boots a selected Web profile without overriding its compatibility UI rows', () => {

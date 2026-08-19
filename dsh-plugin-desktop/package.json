@@ -72,6 +72,7 @@
   "files": [
     "build/app-icon.png",
     "build/app-icon-mac.png",
+    "build/brand.json",
     "build/tray-icon.svg",
     "build/tray-icon*.png",
     "cordis.patch.yml",
@@ -100,7 +101,7 @@
     }
   },
   "scripts": {
-    "build": "node scripts/generate-mac-app-icon.mjs && node scripts/generate-tray-icons.mjs && node scripts/clean.mjs && tsdown && tsc -p tsconfig.json --emitDeclarationOnly && tsc -p tsconfig.client.json --emitDeclarationOnly",
+    "build": "node scripts/apply-brand.ts && node scripts/generate-mac-app-icon.mjs && node scripts/generate-tray-icons.mjs && node scripts/clean.mjs && tsdown && tsc -p tsconfig.json --emitDeclarationOnly && tsc -p tsconfig.client.json --emitDeclarationOnly",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.client.json --noEmit && tsc -p tsconfig.tests.json --noEmit && tsc -p tsconfig.tests.client.json --noEmit",
     "test": "vitest run",
     "verify:closure": "node --test scripts/runtime-closure.spec.mjs && node scripts/verify-runtime-closure.mjs",
@@ -114,7 +115,7 @@
     "check:mac-package": "yarn run -T check",
     "start": "node lib/bin.js",
     "dev": "yarn run build && node lib/bin.js",
-    "package:dir": "yarn run build && node scripts/package-dir.mjs",
+    "package:dir": "yarn run build && node scripts/package-dir.ts",
     "dist:mac": "node scripts/release-mac.ts",
     "dist:mac-smoke": "node scripts/package-mac.ts",
     "dist:win": "node scripts/package-win.ts",
@@ -181,6 +182,7 @@
     "@deepseek-ai/dsh-launch-environment": "0.1.0-rc.7",
     "@deepseek-ai/dsh-llm": "0.1.0-rc.7",
     "@deepseek-ai/dsh-llm-retry": "0.1.0-rc.7",
+    "@deepseek-ai/dsh-mcp-client": "0.1.0-rc.7",
     "@deepseek-ai/dsh-message-feedback": "0.1.0-rc.7",
     "@deepseek-ai/dsh-output-retention": "0.1.0-rc.7",
     "@deepseek-ai/dsh-permission-presets": "0.1.0-rc.7",
@@ -225,7 +227,10 @@
     "@deepseek-ai/dsh-workflow": "0.1.0-rc.7",
     "@deepseek-ai/schemastery": "^3.18.1",
     "adm-zip": "^0.6.0",
-    "dsh-community-market": "0.1.0-dev.0",
+    "dsh-plugin-kexiaoda": "0.1.0-dev.0",
+    "dsh-plugin-qianchuan": "0.1.0-dev.0",
+    "dsh-plugin-qunxing": "0.1.0-dev.0",
+    "dsh-shuangyuan-market": "0.1.0-dev.0",
     "koffi": "3.1.5",
     "node-addon-require-builtin": "^0.1.4",
     "pnpm": "11.7.0",
@@ -269,6 +274,7 @@
     "files": [
       "build/app-icon.png",
       "build/app-icon-mac.png",
+      "build/brand.json",
       "build/tray-icon.svg",
       "build/tray-icon*.png",
       "cordis.patch.yml",

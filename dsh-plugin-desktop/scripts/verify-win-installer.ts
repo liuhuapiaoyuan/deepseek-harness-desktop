@@ -3,6 +3,9 @@
 import { closeSync, openSync, readFileSync, readSync, statSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import type { DesktopBrand } from '../src/brand.ts'
+import { windowsApplicationFileName, windowsInstallerFileName } from './brand-packaging.ts'
+import { resolveBrandForVerification } from './brand-verification.ts'
 
 /** Verify a complete in-memory Windows PE image. */
 export function assertPortableExecutableBuffer(data: Buffer, label: string, source: string): void {
@@ -32,6 +35,8 @@ export interface WindowsInstallerVerificationOptions {
   readonly desktopRoot: string
   /** Product version embedded in the expected artifact name. */
   readonly version: string
+  /** Brand used to resolve artifact names; defaults to the baked snapshot. */
+  readonly brand?: DesktopBrand
 }
 
 function readVersion(desktopRoot: string): string {
@@ -87,12 +92,10 @@ function defaultOptions(): WindowsInstallerVerificationOptions {
 export function verifyWindowsInstaller(
   options: WindowsInstallerVerificationOptions = defaultOptions(),
 ): WindowsInstallerArtifacts {
+  const brand = resolveBrandForVerification(options.desktopRoot, options.brand)
   const distDir = join(options.desktopRoot, 'dist')
-  const installerPath = join(
-    distDir,
-    `DSH-Desktop-${options.version}-x64-Setup.exe`,
-  )
-  const applicationPath = join(distDir, 'win-unpacked', 'DSH Desktop.exe')
+  const installerPath = join(distDir, windowsInstallerFileName(brand, options.version))
+  const applicationPath = join(distDir, 'win-unpacked', windowsApplicationFileName(brand))
 
   assertPortableExecutable(installerPath, 'Windows NSIS installer')
   assertPortableExecutable(applicationPath, 'unpacked Windows application')

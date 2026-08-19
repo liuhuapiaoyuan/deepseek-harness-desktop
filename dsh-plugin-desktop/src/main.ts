@@ -65,11 +65,8 @@ import {
   type DesktopStartupFailureStage,
 } from './startup-recovery-window.ts'
 import { routeDesktopStartupFailure } from './startup-failure-routing.ts'
-import {
-  desktopInstallAnchor,
-  prepareDesktopProfile,
-  type SkippedOptionalEntry,
-} from './profile.ts'
+import { desktopInstallAnchor, prepareDesktopProfile, type SkippedOptionalEntry } from './profile.ts'
+import { loadDesktopBrandSnapshot } from './brand-snapshot.ts'
 import type { DesktopPnpmBootstrap } from './pnpm.ts'
 import {
   createDesktopExitCoordinator,
@@ -84,9 +81,24 @@ import {
 } from './windows-volume-diagnostics.ts'
 import type { RendererBootReport } from './renderer-boot-contract.ts'
 import { desktopLocaleFromLanguageTag } from './tray-locale.ts'
+import { resolveDesktopIdentity, type DesktopIdentity } from './desktop-identity.ts'
 
 const BIN_NAME = 'dsh-plugin-desktop'
-const PRODUCT_NAME = 'DSH Desktop'
+
+/** Isolate unpackaged development from the installed product before any user-data read. */
+function applyDesktopLaunchIdentity(): DesktopIdentity {
+  const identity = resolveDesktopIdentity({
+    isPackaged: app.isPackaged,
+    platform: process.platform,
+    environment: process.env,
+  })
+  app.setName(identity.productName)
+  app.setPath('userData', identity.userDataDir)
+  if (process.platform === 'win32') app.setAppUserModelId(identity.appUserModelId)
+  process.title = identity.productName
+  process.env.DSH_HOME = identity.harnessHome
+  return identity
+}
 
 class RendererStartupFailure extends Error {
   constructor(
@@ -189,6 +201,7 @@ function notifyWindowsVolumeConcerns(
 
 /** Start one Electron process and leave lifetime to the mounted desktop plugin. */
 async function start(): Promise<void> {
+  applyDesktopLaunchIdentity()
   if (!app.requestSingleInstanceLock()) {
     app.quit()
     return
@@ -228,7 +241,7 @@ async function start(): Promise<void> {
     })
     logSink.enforceDirectoryCap()
     logSink.purgeOlderThan(7)
-    logSink.writeHeader(`--- ${BIN_NAME} ${PRODUCT_NAME} ${desktopProductVersion()} ${process.platform} node ${process.version} run ${Date.now()} ---`)
+    logSink.writeHeader(`--- ${BIN_NAME} ${app.getName()} ${desktopProductVersion()} ${process.platform} node ${process.version} run ${Date.now()} ---`)
   } catch (cause) {
     const detail = cause instanceof Error ? cause.message : String(cause)
     process.stderr.write(`${BIN_NAME}: file logging unavailable: ${maskSecrets(detail)}\n`)
@@ -237,7 +250,7 @@ async function start(): Promise<void> {
   const electronLogger = new ElectronStderrLogger(logSink)
   try {
     startDesktopCrashReporting(crashReporter, {
-      productName: PRODUCT_NAME,
+      productName: app.getName(),
       version: desktopProductVersion(),
       platform: process.platform,
       arch: process.arch,
@@ -385,7 +398,6 @@ async function start(): Promise<void> {
   try {
     await app.whenReady()
     startupStage = 'shell-environment'
-    if (process.platform === 'win32') app.setAppUserModelId('ai.deepseek.dsh.desktop')
     if (app.isPackaged && process.cwd() === '/') process.chdir(app.getPath('home'))
     const shellEnvironmentResolution = await resolveDesktopShellEnvironment({
       environment: process.env,
@@ -511,6 +523,7 @@ async function start(): Promise<void> {
       process.platform,
       activeProfileName,
       pluginManagementStatePath,
+      { brandPlugins: loadDesktopBrandSnapshot().plugins ?? [] },
     )
     startupStage = 'runtime-bootstrap'
     const dshBootstrapPath = fileURLToPath(new URL('./desktop-cli.js', import.meta.url))
@@ -747,7 +760,7 @@ async function start(): Promise<void> {
 }
 
 async function run(): Promise<void> {
-  app.setName(PRODUCT_NAME)
+  applyDesktopLaunchIdentity()
   if (process.argv.includes('--export-diagnostics')) {
     try {
       await app.whenReady()

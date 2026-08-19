@@ -51,7 +51,10 @@ interface PluginHarness {
   notifyTheme(preference: ThemePreference): void
 }
 
-function createHarness(platform: DesktopRuntime['platform'] = 'darwin'): PluginHarness {
+function createHarness(
+  platform: DesktopRuntime['platform'] = 'darwin',
+  options: { isPackaged?: boolean } = {},
+): PluginHarness {
   let shell: DesktopShellSpec | undefined
   let watcher: ((next: DesktopSettings, prev: DesktopSettings) => void | Promise<void>) | undefined
   const update = vi.fn(async (_patch: object) => {})
@@ -69,7 +72,7 @@ function createHarness(platform: DesktopRuntime['platform'] = 'darwin'): PluginH
     platform,
     locale: 'en',
     updates: {
-      isPackaged: false,
+      isPackaged: options.isPackaged ?? false,
       canDownload: platform === 'darwin' || platform === 'win32',
       currentVersion: '2.0.0',
       statePath: '/tmp/dsh-desktop-update-state.json',
@@ -218,14 +221,20 @@ describe('desktop Host plugin', () => {
     expect(harness.shell()).toEqual(expect.objectContaining({
       mode: 'compatibility',
       url: 'http://127.0.0.1:43120/?dsh-desktop-mode=compatibility&dsh-desktop-platform=darwin',
-      productName: 'DSH Desktop',
-      windowTitle: 'DeepSeek Harness Desktop',
+      productName: 'DSH Desktop Dev',
+      windowTitle: 'DeepSeek Harness Desktop (Dev)',
       readThemeSource: expect.any(Function),
     }))
     expect(harness.shell()?.iconPath.endsWith(join('build', 'app-icon-mac.png'))).toBe(true)
     expect(harness.shell()?.trayIcons.templatePath.endsWith(join('build', 'tray-iconTemplate.png'))).toBe(true)
     expect(harness.shell()?.trayIcons.bluePath.endsWith(join('build', 'tray-icon-blue.png'))).toBe(true)
     expect(harness.shell()?.readThemeSource()).toBe('system')
+    const packaged = createHarness('darwin', { isPackaged: true })
+    apply(packaged.ctx, config)
+    expect(packaged.shell()).toEqual(expect.objectContaining({
+      productName: 'DSH Desktop',
+      windowTitle: 'DeepSeek Harness Desktop',
+    }))
     harness.notifyTheme('dark')
     expect(harness.setThemeSource).not.toHaveBeenCalled()
 

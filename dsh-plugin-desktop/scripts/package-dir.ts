@@ -2,13 +2,19 @@
 
 import { spawnSync } from 'node:child_process'
 import { createRequire } from 'node:module'
-import { dirname } from 'node:path'
+import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { loadDesktopBrandSnapshot } from '../src/brand-snapshot.ts'
+import { electronBuilderBrandArgs } from './brand-packaging.ts'
 
+const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const require = createRequire(import.meta.url)
-const packageRoot = dirname(dirname(fileURLToPath(import.meta.url)))
 const builderCli = require.resolve('electron-builder/cli.js')
-const result = spawnSync(process.execPath, [builderCli, '--dir'], {
+const result = spawnSync(process.execPath, [
+  builderCli,
+  '--dir',
+  ...electronBuilderBrandArgs(loadDesktopBrandSnapshot()),
+], {
   cwd: packageRoot,
   env: {
     ...process.env,

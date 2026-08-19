@@ -43,6 +43,7 @@ import {
 } from './tray-locale.ts'
 import { downloadDesktopUpdate } from './update-download.ts'
 import type { UpdateCheckResult } from './update-checker.ts'
+import { loadDesktopBrandSnapshot } from './brand-snapshot.ts'
 import {
   evaluateWindowsWorkspaceVolume,
   formatWindowsVolumeConcern,
@@ -107,7 +108,11 @@ export class ElectronDesktopRuntime implements DesktopRuntime {
   readonly platform: DesktopPlatform
   readonly updates: DesktopUpdateAdapter = {
     get isPackaged() { return app.isPackaged },
-    get canDownload() { return app.isPackaged && (process.platform === 'darwin' || process.platform === 'win32') },
+    get canDownload() {
+      return app.isPackaged
+        && loadDesktopBrandSnapshot().updatesEnabled
+        && (process.platform === 'darwin' || process.platform === 'win32')
+    },
     get currentVersion() { return PRODUCT_VERSION },
     get statePath() { return join(app.getPath('userData'), 'updates', 'state.json') },
     request: (url, init) => net.fetch(url, init),

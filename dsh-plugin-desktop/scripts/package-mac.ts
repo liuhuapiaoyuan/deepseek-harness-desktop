@@ -5,6 +5,9 @@ import { rmSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import type { DesktopBrand } from '../src/brand.ts'
+import { electronBuilderBrandArgs } from './brand-packaging.ts'
+import { resolveBrandForPackaging } from './brand-workspace.ts'
 import { withoutMacReleaseSecrets } from './release-preflight.ts'
 import { prepareInstalledMacUniversalRuntime } from './mac-universal.ts'
 
@@ -43,6 +46,8 @@ export interface MacSmokePackageOptions {
   ) => void
   /** Report non-secret packaging progress. */
   readonly log: (message: string) => void
+  /** Brand injected into electron-builder; defaults to the workspace selection. */
+  readonly brand?: DesktopBrand
 }
 
 function run(
@@ -128,6 +133,9 @@ export function packageMacSmoke(options: MacSmokePackageOptions = defaultOptions
       '--config.mac.notarize=false',
       '--config.npmRebuild=false',
       `--config.directories.output=${options.outputDir}`,
+      ...electronBuilderBrandArgs(
+        resolveBrandForPackaging(options.workspaceRoot, options.env, options.brand),
+      ),
     ],
     options.desktopRoot,
     {

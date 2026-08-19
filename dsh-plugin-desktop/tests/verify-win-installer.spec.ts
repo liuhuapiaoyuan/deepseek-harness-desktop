@@ -1,8 +1,12 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it } from 'vitest'
+import { loadWorkspaceDesktopBrand } from '../scripts/brand-workspace.ts'
 import { verifyWindowsInstaller } from '../scripts/verify-win-installer.ts'
+
+const officialBrand = loadWorkspaceDesktopBrand(fileURLToPath(new URL('../../', import.meta.url)), 'default')
 
 const temporaryRoots: string[] = []
 
@@ -39,7 +43,11 @@ describe('Windows installer artifact verification', () => {
   it('accepts the exact versioned NSIS installer and unpacked application', () => {
     const value = fixture()
 
-    expect(verifyWindowsInstaller({ desktopRoot: value.root, version: '2.0.0' })).toEqual({
+    expect(verifyWindowsInstaller({
+      desktopRoot: value.root,
+      version: '2.0.0',
+      brand: officialBrand,
+    })).toEqual({
       installerPath: value.installer,
       applicationPath: value.application,
     })
@@ -48,8 +56,11 @@ describe('Windows installer artifact verification', () => {
   it('rejects a stale installer from a different version', () => {
     const value = fixture('1.9.0')
 
-    expect(() => verifyWindowsInstaller({ desktopRoot: value.root, version: '2.0.0' }))
-      .toThrow('DSH-Desktop-2.0.0-x64-Setup.exe')
+    expect(() => verifyWindowsInstaller({
+      desktopRoot: value.root,
+      version: '2.0.0',
+      brand: officialBrand,
+    })).toThrow('DSH-Desktop-2.0.0-x64-Setup.exe')
   })
 
   it('rejects an artifact without a Windows PE header', () => {
@@ -58,8 +69,19 @@ describe('Windows installer artifact verification', () => {
     invalid.write('NO', 0, 'ascii')
     writeFileSync(value.installer, invalid)
 
-    expect(() => verifyWindowsInstaller({ desktopRoot: value.root, version: '2.0.0' }))
-      .toThrow('does not have a Windows PE header')
+    expect(() => verifyWindowsInstaller({
+      desktopRoot: value.root,
+      version: '2.0.0',
+      brand: officialBrand,
+    })).toThrow('does not have a Windows PE header')
+  })
+
+  it('requires a baked snapshot when no brand is injected', () => {
+    const root = mkdtempSync(join(tmpdir(), 'dsh-win-installer-'))
+    temporaryRoots.push(root)
+
+    expect(() => verifyWindowsInstaller({ desktopRoot: root, version: '2.0.0' }))
+      .toThrow('desktop brand snapshot is missing')
   })
 
   it('rejects an unpacked application without a Windows PE signature', () => {
@@ -68,7 +90,10 @@ describe('Windows installer artifact verification', () => {
     invalid.fill(0, 128, 132)
     writeFileSync(value.application, invalid)
 
-    expect(() => verifyWindowsInstaller({ desktopRoot: value.root, version: '2.0.0' }))
-      .toThrow('does not have a Windows PE signature')
+    expect(() => verifyWindowsInstaller({
+      desktopRoot: value.root,
+      version: '2.0.0',
+      brand: officialBrand,
+    })).toThrow('does not have a Windows PE signature')
   })
 })

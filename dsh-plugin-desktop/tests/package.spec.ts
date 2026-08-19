@@ -48,14 +48,14 @@ const workspaceManifest = JSON.parse(readFileSync(new URL('package.json', worksp
 const ciWorkflow = readFileSync(new URL('.github/workflows/ci.yml', workspaceRoot), 'utf8')
 
 describe('published package surface', () => {
-  it('runs desktop and community market typechecks from the root command', () => {
+  it('runs desktop and shuangyuan market typechecks from the root command', () => {
     expect(workspaceManifest.scripts?.typecheck)
-      .toBe('yarn workspace dsh-plugin-desktop typecheck && yarn workspace dsh-community-market typecheck')
+      .toBe('yarn workspace dsh-plugin-desktop typecheck && yarn workspace dsh-shuangyuan-market typecheck && yarn workspace dsh-plugin-kexiaoda typecheck && yarn workspace dsh-plugin-qunxing typecheck && yarn workspace dsh-plugin-qianchuan typecheck')
   })
 
-  it('runs desktop and community market tests from the root command', () => {
+  it('runs desktop and shuangyuan market tests from the root command', () => {
     expect(workspaceManifest.scripts?.test)
-      .toBe('yarn workspace dsh-plugin-desktop test && yarn workspace dsh-community-market test')
+      .toBe('yarn workspace dsh-plugin-desktop test && yarn workspace dsh-shuangyuan-market test && yarn workspace dsh-plugin-kexiaoda test && yarn workspace dsh-plugin-qunxing test && yarn workspace dsh-plugin-qianchuan test')
   })
 
   it('registers both npm launcher names', () => {
@@ -116,7 +116,8 @@ describe('published package surface', () => {
       ],
     })
     expect(readFileSync(new URL('cordis.patch.yml', packageRoot), 'utf8')).toContain('name: dsh-plugin-desktop')
-    expect(readFileSync(new URL('cordis.patch.yml', packageRoot), 'utf8')).toContain('name: dsh-community-market')
+    expect(readFileSync(new URL('cordis.patch.yml', packageRoot), 'utf8')).toContain('name: dsh-shuangyuan-market')
+    expect(readFileSync(new URL('cordis.patch.yml', packageRoot), 'utf8')).not.toContain('name: dsh-community-market')
     expect(readFileSync(new URL('cordis.patch.yml', packageRoot), 'utf8')).toContain('name: dsh-plugin-desktop/terminal')
     expect(readFileSync(new URL('cordis.patch.yml', packageRoot), 'utf8')).toContain('name: dsh-plugin-desktop/pnpm')
     expect(readFileSync(new URL('cordis.patch.yml', packageRoot), 'utf8')).toContain('name: dsh-plugin-desktop/profiles')
@@ -127,6 +128,36 @@ describe('published package surface', () => {
   it('keeps unaudited marketplace packages out of the published runtime', () => {
     expect(manifest.dependencies).not.toHaveProperty('dshmarket')
     expect(manifest.optionalDependencies ?? {}).not.toHaveProperty('dshmarket')
+    expect(manifest.dependencies).toHaveProperty('dsh-shuangyuan-market')
+    expect(manifest.dependencies).not.toHaveProperty('dsh-community-market')
+  })
+
+  it('ships workspace brand plugins as ordinary packages without composing them in the desktop patch', () => {
+    const patch = readFileSync(new URL('cordis.patch.yml', packageRoot), 'utf8')
+    const main = readFileSync(new URL('src/main.ts', packageRoot), 'utf8')
+    const composition = [
+      'src/main.ts',
+      'src/profile.ts',
+      'src/desktop-plugins.ts',
+      'src/brand.ts',
+      'src/brand-snapshot.ts',
+      'cordis.patch.yml',
+    ].map(relative => readFileSync(new URL(relative, packageRoot), 'utf8')).join('\n')
+    expect(main).toContain('brandPlugins: loadDesktopBrandSnapshot().plugins ?? []')
+    expect(composition).not.toMatch(/kexiaoda/iu)
+    expect(composition).not.toMatch(/qunxing/iu)
+    for (const entry of readdirSync(new URL('brands/', workspaceRoot), { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue
+      const brand = JSON.parse(readFileSync(new URL(`brands/${entry.name}/brand.json`, workspaceRoot), 'utf8')) as {
+        plugins?: unknown
+      }
+      if (!Array.isArray(brand.plugins)) continue
+      for (const name of brand.plugins) {
+        expect(typeof name).toBe('string')
+        expect(manifest.dependencies).toHaveProperty(name as string)
+        expect(patch).not.toContain(`name: ${name as string}`)
+      }
+    }
   })
 
   it('patches the browse panel with the Windows native-picker icon bridge', () => {
@@ -217,6 +248,23 @@ describe('published package surface', () => {
     expect(main).not.toContain("'--port', '0'")
     expect(main).toContain('disposePnpmRuntime?.()')
     expect(main).toContain('disposeDshRuntime?.()')
+  })
+
+  it('applies launch identity before the single-instance lock and user-data reads', () => {
+    const main = readFileSync(new URL('src/main.ts', packageRoot), 'utf8')
+    const applyIdentity = main.indexOf('applyDesktopLaunchIdentity()')
+    const lock = main.indexOf('if (!app.requestSingleInstanceLock())')
+    const logs = main.indexOf("join(app.getPath('userData'), 'logs')")
+    const ready = main.indexOf('await app.whenReady()')
+
+    expect(applyIdentity).toBeGreaterThanOrEqual(0)
+    expect(lock).toBeGreaterThan(applyIdentity)
+    expect(logs).toBeGreaterThan(lock)
+    expect(ready).toBeGreaterThan(logs)
+    expect(main).toContain("app.setPath('userData', identity.userDataDir)")
+    expect(main).toContain('process.env.DSH_HOME = identity.harnessHome')
+    expect(main).toContain('app.setAppUserModelId(identity.appUserModelId)')
+    expect(main).not.toContain("app.setAppUserModelId('ai.deepseek.dsh.desktop')")
   })
 
   it('wires local crash evidence before Electron becomes ready', () => {
@@ -317,6 +365,7 @@ describe('published package surface', () => {
     expect(manifest.files).toEqual(expect.arrayContaining([
       'build/app-icon.png',
       'build/app-icon-mac.png',
+      'build/brand.json',
       'build/tray-icon.svg',
       'build/tray-icon*.png',
       'docs/**',
@@ -324,6 +373,7 @@ describe('published package surface', () => {
     expect(manifest.build?.files).toEqual([
       'build/app-icon.png',
       'build/app-icon-mac.png',
+      'build/brand.json',
       'build/tray-icon.svg',
       'build/tray-icon*.png',
       'cordis.patch.yml',
@@ -356,11 +406,13 @@ describe('published package surface', () => {
   })
 
   it('separates unsigned smoke packaging from the signed macOS release', () => {
-    const packageDir = readFileSync(new URL('scripts/package-dir.mjs', packageRoot), 'utf8')
+    const packageDir = readFileSync(new URL('scripts/package-dir.ts', packageRoot), 'utf8')
 
+    expect(manifest.scripts?.build).toContain('node scripts/apply-brand.ts')
     expect(manifest.scripts?.build).toContain('node scripts/generate-mac-app-icon.mjs')
-    expect(manifest.scripts?.['package:dir']).toBe('yarn run build && node scripts/package-dir.mjs')
+    expect(manifest.scripts?.['package:dir']).toBe('yarn run build && node scripts/package-dir.ts')
     expect(packageDir).toContain("CSC_IDENTITY_AUTO_DISCOVERY: 'false'")
+    expect(packageDir).toContain('electronBuilderBrandArgs')
     expect(manifest.scripts?.['dist:mac']).toBe('node scripts/release-mac.ts')
     expect(manifest.scripts?.['dist:mac-smoke']).toBe('node scripts/package-mac.ts')
     expect(manifest.scripts?.['dist:win']).toBe('node scripts/package-win.ts')
@@ -377,13 +429,13 @@ describe('published package surface', () => {
     expect(manifest.scripts?.['verify:cli']).toBe('node scripts/verify-cli-runtime.mjs')
     expect(manifest.scripts?.check).toContain('yarn run verify:cli')
     expect(workspaceManifest.scripts?.['dist:mac'])
-      .toBe('yarn workspace dsh-community-market build && yarn workspace dsh-plugin-desktop dist:mac')
+      .toBe('yarn workspace dsh-shuangyuan-market build && yarn workspace dsh-plugin-kexiaoda build && yarn workspace dsh-plugin-qunxing build && yarn workspace dsh-plugin-qianchuan build && yarn workspace dsh-plugin-desktop dist:mac')
     expect(workspaceManifest.scripts?.['dist:mac-smoke'])
-      .toBe('yarn workspace dsh-community-market build && yarn workspace dsh-plugin-desktop dist:mac-smoke')
+      .toBe('yarn workspace dsh-shuangyuan-market build && yarn workspace dsh-plugin-kexiaoda build && yarn workspace dsh-plugin-qunxing build && yarn workspace dsh-plugin-qianchuan build && yarn workspace dsh-plugin-desktop dist:mac-smoke')
     expect(workspaceManifest.scripts?.['dist:win'])
-      .toBe('yarn workspace dsh-community-market build && yarn workspace dsh-plugin-desktop dist:win')
+      .toBe('yarn workspace dsh-shuangyuan-market build && yarn workspace dsh-plugin-kexiaoda build && yarn workspace dsh-plugin-qunxing build && yarn workspace dsh-plugin-qianchuan build && yarn workspace dsh-plugin-desktop dist:win')
     expect(workspaceManifest.scripts?.['dist:win-portable'])
-      .toBe('yarn workspace dsh-community-market build && yarn workspace dsh-plugin-desktop dist:win-portable')
+      .toBe('yarn workspace dsh-shuangyuan-market build && yarn workspace dsh-plugin-kexiaoda build && yarn workspace dsh-plugin-qunxing build && yarn workspace dsh-plugin-qianchuan build && yarn workspace dsh-plugin-desktop dist:win-portable')
     expect(manifest.build?.afterPack).toBe('./scripts/verify-packaged-runtime.ts')
     expect(manifest.build?.mac).toEqual(expect.objectContaining({
       hardenedRuntime: true,
@@ -410,15 +462,22 @@ describe('published package surface', () => {
     expect(windowsJob).toContain('- run: yarn dist:win')
     expect(windowsJob).toContain('- run: yarn dist:win-portable')
     expect(windowsJob).not.toContain('yarn workspace dsh-plugin-desktop dist:win')
-    expect(macosJob).toContain('- run: yarn workspace dsh-community-market check')
+    expect(macosJob).toContain('- run: yarn workspace dsh-shuangyuan-market check')
+    expect(macosJob).toContain('- run: yarn workspace dsh-plugin-kexiaoda check')
+    expect(macosJob).toContain('- run: yarn workspace dsh-plugin-qunxing check')
+    expect(macosJob).toContain('- run: yarn workspace dsh-plugin-qianchuan check')
     expect(macosJob).toContain('- run: yarn dist:mac-smoke')
     expect(macosJob).not.toContain('yarn workspace dsh-plugin-desktop dist:mac-smoke')
   })
 
-  it('keeps one fixed brand-blue tray source for generated native assets', () => {
-    const source = readFileSync(new URL('build/tray-icon.svg', packageRoot), 'utf8')
+  it('keeps one official brand tray source for generated native assets', () => {
+    const source = readFileSync(new URL('../brands/default/icons/tray-icon.svg', packageRoot), 'utf8')
+    const brand = JSON.parse(readFileSync(new URL('../brands/default/brand.json', packageRoot), 'utf8')) as {
+      trayColor?: unknown
+    }
 
-    expect(source.match(/#4D6BFE/gu)).toHaveLength(1)
+    expect(typeof brand.trayColor).toBe('string')
+    expect(source.match(new RegExp(String(brand.trayColor), 'gu'))).toHaveLength(1)
     expect(source).not.toMatch(/<style\b|prefers-color-scheme/iu)
     for (const filename of [
       'tray-iconTemplate.png',
@@ -434,7 +493,7 @@ describe('published package surface', () => {
 
   it('keeps the iOS Default source icon unmodified', () => {
     const digest = createHash('sha256')
-      .update(readFileSync(new URL('build/app-icon.png', packageRoot)))
+      .update(readFileSync(new URL('../brands/default/icons/app-icon.png', packageRoot)))
       .digest('hex')
 
     expect(digest).toBe('315fbc6e57ff1f34894f21f66fb7f9f26deccf78333c71fad21a6cec64e7de80')

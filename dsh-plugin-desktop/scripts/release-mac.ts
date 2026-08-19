@@ -10,6 +10,9 @@ import {
   withoutMacReleaseSecrets,
 } from './release-preflight.ts'
 import { prepareInstalledMacUniversalRuntime } from './mac-universal.ts'
+import type { DesktopBrand } from '../src/brand.ts'
+import { electronBuilderBrandArgs } from './brand-packaging.ts'
+import { resolveBrandForPackaging } from './brand-workspace.ts'
 
 /** Injectable release boundary used by focused tests. */
 export interface MacReleaseOptions {
@@ -36,6 +39,8 @@ export interface MacReleaseOptions {
   readonly log: (message: string) => void
   /** Validate and prepare both architecture-specific runtime trees. */
   readonly prepareRuntime: () => void
+  /** Brand injected into electron-builder; defaults to the workspace selection. */
+  readonly brand?: DesktopBrand
 }
 
 function listCodeSigningIdentities(env: NodeJS.ProcessEnv): string {
@@ -100,6 +105,9 @@ export function releaseMac(options: MacReleaseOptions = defaultReleaseOptions())
     '--config.forceCodeSigning=true', '--config.mac.notarize=true',
     '--config.npmRebuild=false',
     `--config.directories.output=${options.outputDir}`,
+    ...electronBuilderBrandArgs(
+      resolveBrandForPackaging(resolve(options.desktopRoot, '..'), options.env, options.brand),
+    ),
   ], options.desktopRoot, releaseEnvironment)
   options.run(
     process.execPath,

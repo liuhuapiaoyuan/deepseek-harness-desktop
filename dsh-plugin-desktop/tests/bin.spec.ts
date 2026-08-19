@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
@@ -37,11 +37,18 @@ describe('desktop npm launcher', () => {
     expect(DESKTOP_CLI_HELP).toContain('--export-diagnostics')
   })
 
-  it('resolves the packaged Desktop user-data directory without Electron', () => {
+  it('resolves the unpackaged Desktop user-data directory without Electron', () => {
     expect(defaultDesktopUserDataDirectory('win32', { APPDATA: 'C:\\Users\\Example\\AppData\\Roaming' }, 'ignored'))
-      .toBe('C:\\Users\\Example\\AppData\\Roaming\\DSH Desktop')
+      .toBe('C:\\Users\\Example\\AppData\\Roaming\\DSH Desktop Dev')
     expect(defaultDesktopUserDataDirectory('darwin', {}, '/Users/example'))
-      .toBe('/Users/example/Library/Application Support/DSH Desktop')
+      .toBe('/Users/example/Library/Application Support/DSH Desktop Dev')
+  })
+
+  it('launches Electron with the isolated unpackaged user-data directory', () => {
+    const source = readFileSync(new URL('../src/bin.ts', import.meta.url), 'utf8')
+    expect(source).toContain('`--user-data-dir=${identity.userDataDir}`')
+    expect(source).toContain('DSH_HOME: identity.harnessHome')
+    expect(source).toContain('resolveDesktopIdentity({ isPackaged: false })')
   })
 
   it('exports diagnostics without launching Electron', async () => {

@@ -1,8 +1,13 @@
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import {
   packageMacSmoke,
   type MacSmokePackageOptions,
 } from '../scripts/package-mac.ts'
+import { electronBuilderBrandArgs } from '../scripts/brand-packaging.ts'
+import { loadWorkspaceDesktopBrand } from '../scripts/brand-workspace.ts'
+
+const officialBrand = loadWorkspaceDesktopBrand(fileURLToPath(new URL('../../', import.meta.url)), 'default')
 
 interface CommandCall {
   readonly command: string
@@ -43,6 +48,7 @@ function options(calls: CommandCall[], logs: string[] = []): MacSmokePackageOpti
       calls.push({ command, args: [...args], cwd, env: { ...env } })
     },
     log: message => logs.push(message),
+    brand: officialBrand,
   }
 }
 
@@ -72,6 +78,7 @@ describe('macOS DMG smoke packaging', () => {
         '--config.mac.notarize=false',
         '--config.npmRebuild=false',
         '--config.directories.output=/repo/dsh-plugin-desktop/dist/mac-smoke',
+        ...electronBuilderBrandArgs(officialBrand),
       ],
       cwd: '/repo/dsh-plugin-desktop',
       env: {

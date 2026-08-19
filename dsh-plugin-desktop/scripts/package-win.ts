@@ -4,6 +4,9 @@ import { spawnSync } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import type { DesktopBrand } from '../src/brand.ts'
+import { electronBuilderBrandArgs } from './brand-packaging.ts'
+import { resolveBrandForPackaging } from './brand-workspace.ts'
 
 const WINDOWS_SIGNING_KEYS = [
   'CSC_IDENTITY_AUTO_DISCOVERY',
@@ -45,6 +48,8 @@ export interface WindowsPackageOptions {
   ) => void
   /** Report non-secret packaging progress. */
   readonly log: (message: string) => void
+  /** Brand injected into electron-builder; defaults to the workspace selection. */
+  readonly brand?: DesktopBrand
 }
 
 /**
@@ -150,6 +155,9 @@ export function packageWindowsArtifact(
       'never',
       '--config.win.signExecutable=false',
       '--config.npmRebuild=false',
+      ...electronBuilderBrandArgs(
+        resolveBrandForPackaging(options.workspaceRoot, options.env, options.brand),
+      ),
     ],
     options.desktopRoot,
     {

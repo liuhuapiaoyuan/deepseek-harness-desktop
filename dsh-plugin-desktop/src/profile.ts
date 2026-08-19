@@ -71,6 +71,12 @@ const UI_LAYOUT_PACKAGE = '@deepseek-ai/dsh-client-ui-layout'
 const UI_SIDEBAR_PACKAGE = '@deepseek-ai/dsh-client-ui-sidebar'
 const UI_CONVERSATION_PACKAGE = '@deepseek-ai/dsh-client-ui-conversation'
 
+/** Optional composition inputs that tests can pin without reading `build/brand.json`. */
+export interface PrepareDesktopProfileOptions {
+  /** Ordinary DSH bundles declared by the baked brand. */
+  readonly brandPlugins?: readonly string[]
+}
+
 /**
  * Parse desktop presentation state and reject corrupted values.
  * @param value - untrusted settings value.
@@ -197,13 +203,22 @@ export interface SkippedOptionalEntry {
 /**
  * Normalize the installation-owned prefix while preserving third-party order.
  * @param current - current persistent bundle list.
- * @returns base, Web carrier, then every third-party bundle in prior order.
+ * @param brandPlugins - ordinary DSH bundles declared by the baked brand.
+ * @returns base, Web carrier, brand plugins, then every third-party bundle in prior order.
  */
-export function desktopBundleList(current: readonly string[]): string[] {
-  const thirdParty = current.filter(name => !REQUIRED_BUNDLE_SET.has(name)
+export function desktopBundleList(
+  current: readonly string[],
+  brandPlugins: readonly string[] = [],
+): string[] {
+  const extra = brandPlugins.filter(name => !REQUIRED_BUNDLE_SET.has(name)
     && name !== DESKTOP_PACKAGE_NAME
     && !OBSOLETE_DESKTOP_BUNDLE_SET.has(name))
-  return [...REQUIRED_BUNDLES, ...thirdParty]
+  const extraSet = new Set(extra)
+  const thirdParty = current.filter(name => !REQUIRED_BUNDLE_SET.has(name)
+    && name !== DESKTOP_PACKAGE_NAME
+    && !OBSOLETE_DESKTOP_BUNDLE_SET.has(name)
+    && !extraSet.has(name))
+  return [...REQUIRED_BUNDLES, ...extra, ...thirdParty]
 }
 
 /** Return whether two ordered string lists are identical. */
@@ -214,9 +229,13 @@ function sameList(left: readonly string[], right: readonly string[]): boolean {
 /**
  * Initialize or repair the persistent desktop profile.
  * @param home - Harness home containing the profiles directory.
+ * @param brandPlugins - ordinary DSH bundles declared by the baked brand.
  * @returns the absolute profile directory.
  */
-export function ensureDesktopProfile(home: string = resolveDshHome()): string {
+export function ensureDesktopProfile(
+  home: string = resolveDshHome(),
+  brandPlugins: readonly string[] = [],
+): string {
   const dir = resolveProfileDir(DESKTOP_PROFILE_NAME, home)
   if (!existsSync(join(dir, 'package.json'))) initProfile(dir, REQUIRED_BUNDLES)
   const manifest = readProfileManifest(BIN_NAME, dir)
@@ -226,7 +245,7 @@ export function ensureDesktopProfile(home: string = resolveDshHome()): string {
     throw new Error(`${BIN_NAME}: dsh.profile.bundles must be an array of package names`)
   }
   const current = rawBundles === undefined ? [] : rawBundles as string[]
-  const bundles = desktopBundleList(current)
+  const bundles = desktopBundleList(current, brandPlugins)
   if (!sameList(current, bundles)) {
     writeProfileManifest(dir, {
       ...manifest,
@@ -408,6 +427,7 @@ function omitUnresolvedOptionalEntries(
  * @param platform - native platform selecting launcher-owned safety overlays.
  * @param profileName - existing or lazily available Web profile to compose.
  * @param pluginStatePath - optional Desktop-private disabled-bundle state.
+ * @param options - optional brand-owned plugin bundles for this generation.
  * @returns root config, profile metadata, and ordered patches.
  */
 export function prepareDesktopProfile(
@@ -416,9 +436,11 @@ export function prepareDesktopProfile(
   platform: NodeJS.Platform = process.platform,
   profileName: string = DESKTOP_PROFILE_NAME,
   pluginStatePath?: string,
+  options: PrepareDesktopProfileOptions = {},
 ): PreparedDesktopProfile {
+  const brandPlugins = options.brandPlugins ?? []
   const profileDir = profileName === DESKTOP_PROFILE_NAME
-    ? ensureDesktopProfile(home)
+    ? ensureDesktopProfile(home, brandPlugins)
     : resolveProfileDir(profileName, home)
   healProfilesModuleFallback(INSTALL_ANCHOR, home)
   const disabledBundles = pluginStatePath === undefined

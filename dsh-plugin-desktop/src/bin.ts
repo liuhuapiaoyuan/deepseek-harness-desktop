@@ -2,9 +2,9 @@
 
 import { spawn } from 'node:child_process'
 import { readFileSync } from 'node:fs'
-import { homedir } from 'node:os'
-import { posix, resolve, win32 } from 'node:path'
+import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { resolveDesktopIdentity } from './desktop-identity.ts'
 import { exportDesktopDiagnostics } from './diagnostic-export.ts'
 
 /** Parsed launcher action. */
@@ -41,23 +41,18 @@ function packageVersion(): string {
   return manifest.version
 }
 
-/** Resolve the Electron user-data location without importing Electron. */
+/** Resolve the unpackaged Desktop user-data location without importing Electron. */
 export function defaultDesktopUserDataDirectory(
   platform: NodeJS.Platform = process.platform,
   environment: NodeJS.ProcessEnv = process.env,
-  homeDirectory: string = homedir(),
+  homeDirectory?: string,
 ): string {
-  const path = platform === 'win32' ? win32 : posix
-  if (platform === 'win32') {
-    const appData = environment.APPDATA
-    if (appData === undefined || appData.length === 0) {
-      throw new Error('APPDATA is unavailable; cannot locate DSH Desktop diagnostics')
-    }
-    return path.join(appData, 'DSH Desktop')
-  }
-  if (platform === 'darwin') return path.join(homeDirectory, 'Library', 'Application Support', 'DSH Desktop')
-  const config = environment.XDG_CONFIG_HOME
-  return path.join(config === undefined || config.length === 0 ? path.join(homeDirectory, '.config') : config, 'DSH Desktop')
+  return resolveDesktopIdentity({
+    isPackaged: false,
+    platform,
+    environment,
+    ...(homeDirectory === undefined ? {} : { homeDirectory }),
+  }).userDataDir
 }
 
 export interface DesktopCliOptions {
@@ -87,8 +82,15 @@ async function launchElectron(): Promise<number> {
     return 1
   }
   const mainPath = fileURLToPath(new URL('./main.js', import.meta.url))
+  const identity = resolveDesktopIdentity({ isPackaged: false })
   return new Promise<number>((resolveExit, reject) => {
-    const child = spawn(electronPath, [mainPath], { stdio: 'inherit', env: process.env })
+    const child = spawn(electronPath, [`--user-data-dir=${identity.userDataDir}`, mainPath], {
+      stdio: 'inherit',
+      env: {
+        ...process.env,
+        DSH_HOME: identity.harnessHome,
+      },
+    })
     child.once('error', reject)
     child.once('exit', (code, signal) => {
       resolveExit(code ?? (signal === null ? 1 : 128))

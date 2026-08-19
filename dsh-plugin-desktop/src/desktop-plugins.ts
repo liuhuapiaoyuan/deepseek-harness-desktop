@@ -19,6 +19,7 @@ import {
 } from '@deepseek-ai/dsh-app-boot'
 import { withFileLock, writeFileAtomic } from '@deepseek-ai/dsh-atomic-write'
 import { assertDesktopProfileName } from './profile-manager.ts'
+import { loadDesktopBrandSnapshot } from './brand-snapshot.ts'
 
 const BIN_NAME = 'dsh-plugin-desktop'
 const STATE_VERSION = 1
@@ -39,7 +40,7 @@ const IMMUTABLE_BUNDLES = new Set([
   ...(PROFILE_TEMPLATES.web ?? []),
   '@deepseek-ai/dsh-desktop-app',
   'dsh-plugin-desktop',
-  'dsh-community-market',
+  'dsh-shuangyuan-market',
 ])
 
 /** One direct bundle declared by the active profile. */
@@ -381,9 +382,14 @@ export function readDesktopProfileBundleInventory(
   return bundles
 }
 
-/** Only explicit product bundles are immutable; every other resolved direct layer is user-disableable. */
-export function desktopPluginBundleMutable(packageName: string): boolean {
-  return safePackageName(packageName) && !IMMUTABLE_BUNDLES.has(packageName)
+/** Only explicit product or brand-owned bundles are immutable; every other resolved direct layer is user-disableable. */
+export function desktopPluginBundleMutable(
+  packageName: string,
+  brandPlugins: readonly string[] = loadDesktopBrandSnapshot().plugins ?? [],
+): boolean {
+  return safePackageName(packageName)
+    && !IMMUTABLE_BUNDLES.has(packageName)
+    && !brandPlugins.includes(packageName)
 }
 
 /** Filter only mutable layers named in Desktop-private disable state. */

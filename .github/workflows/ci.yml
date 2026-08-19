@@ -89,7 +89,10 @@ jobs:
           path: ${{ steps.yarn-cache.outputs.dir }}
           key: yarn-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('yarn.lock', '.yarnrc.yml') }}
       - run: yarn install --immutable
-      - run: yarn workspace dsh-community-market check
+      - run: yarn workspace dsh-shuangyuan-market check
+      - run: yarn workspace dsh-plugin-kexiaoda check
+      - run: yarn workspace dsh-plugin-qunxing check
+      - run: yarn workspace dsh-plugin-qianchuan check
       - run: yarn dist:mac-smoke
 
   # Upstream toolchain smoke: the portable-shell scripts must resolve the

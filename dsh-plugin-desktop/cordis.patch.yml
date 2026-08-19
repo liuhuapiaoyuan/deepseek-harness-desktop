@@ -5,8 +5,10 @@
       name: dsh-plugin-desktop
       config:
         mode: compatibility
-    - id: community-market
-      name: dsh-community-market
+    - id: shuangyuan-market
+      name: dsh-shuangyuan-market
+      config:
+        cloudBaseUrl: !!js process.env.DSH_SHUANGYUAN_CLOUD_BASE_URL ?? ''
     - id: desktop-terminal
       name: dsh-plugin-desktop/terminal
       disabled: !!js process.platform === 'linux'

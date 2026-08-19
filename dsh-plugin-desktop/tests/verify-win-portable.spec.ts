@@ -1,9 +1,13 @@
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import AdmZip from 'adm-zip'
 import { afterEach, describe, expect, it } from 'vitest'
+import { loadWorkspaceDesktopBrand } from '../scripts/brand-workspace.ts'
 import { verifyWindowsPortable } from '../scripts/verify-win-portable.ts'
+
+const officialBrand = loadWorkspaceDesktopBrand(fileURLToPath(new URL('../../', import.meta.url)), 'default')
 
 const temporaryRoots: string[] = []
 
@@ -33,17 +37,32 @@ afterEach(() => {
 })
 
 describe('Windows portable artifact verification', () => {
+  it('requires a baked snapshot when no brand is injected', () => {
+    const root = mkdtempSync(join(tmpdir(), 'dsh-win-portable-'))
+    temporaryRoots.push(root)
+
+    expect(() => verifyWindowsPortable({ desktopRoot: root, version: '2.0.0' }))
+      .toThrow('desktop brand snapshot is missing')
+  })
+
   it('accepts the exact versioned portable ZIP archive', () => {
     const value = fixture()
 
-    expect(verifyWindowsPortable({ desktopRoot: value.root, version: '2.0.0' })).toBe(value.portable)
+    expect(verifyWindowsPortable({
+      desktopRoot: value.root,
+      version: '2.0.0',
+      brand: officialBrand,
+    })).toBe(value.portable)
   })
 
   it('rejects a stale portable archive from a different version', () => {
     const value = fixture('1.9.0')
 
-    expect(() => verifyWindowsPortable({ desktopRoot: value.root, version: '2.0.0' }))
-      .toThrow('DSH-Desktop-2.0.0-x64-Portable.zip')
+    expect(() => verifyWindowsPortable({
+      desktopRoot: value.root,
+      version: '2.0.0',
+      brand: officialBrand,
+    })).toThrow('DSH-Desktop-2.0.0-x64-Portable.zip')
   })
 
   it('rejects an application entry without a Windows PE header', () => {
@@ -55,7 +74,10 @@ describe('Windows portable artifact verification', () => {
     archive.addFile('resources/app.asar', Buffer.from('asar'))
     archive.writeZip(value.portable)
 
-    expect(() => verifyWindowsPortable({ desktopRoot: value.root, version: '2.0.0' }))
-      .toThrow('does not have a Windows PE header')
+    expect(() => verifyWindowsPortable({
+      desktopRoot: value.root,
+      version: '2.0.0',
+      brand: officialBrand,
+    })).toThrow('does not have a Windows PE header')
   })
 })

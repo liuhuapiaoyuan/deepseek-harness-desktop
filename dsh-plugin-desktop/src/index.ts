@@ -26,6 +26,7 @@ import {
   handleDesktopDirectoryPickerRequest,
   handleDesktopDirectoryValidationRequest,
 } from './directory-picker-route.ts'
+import { resolveDesktopIdentity } from './desktop-identity.ts'
 import type { DesktopShellMode } from './runtime.ts'
 import type {} from './runtime.ts'
 
@@ -224,12 +225,13 @@ export function apply(ctx: Context, config: Config): void {
     if (namespace !== UI_LOCALE_SETTINGS_NAMESPACE) return
     runtime.setLocalePreference((next as LocaleSettings).preference)
   })
+  const identity = resolveDesktopIdentity({ isPackaged: runtime.updates.isPackaged })
   ctx.effect(
     () => runtime.schedule({
       ...config,
       url: desktopRendererUrl(ctx.webServer.port, config.mode, runtime.platform),
-      productName: 'DSH Desktop',
-      windowTitle: 'DeepSeek Harness Desktop',
+      productName: identity.productName,
+      windowTitle: identity.windowTitle,
       iconPath,
       trayIcons,
       readLocalePreference: () => {

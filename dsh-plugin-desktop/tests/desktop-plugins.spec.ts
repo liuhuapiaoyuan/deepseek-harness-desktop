@@ -137,7 +137,10 @@ describe('desktop direct bundle management', () => {
       expect.objectContaining({ status: 'active', mutable: false }),
     )
     expect(desktopPluginBundleMutable('dsh-plugin-desktop')).toBe(false)
-    expect(desktopPluginBundleMutable('dsh-community-market')).toBe(false)
+    expect(desktopPluginBundleMutable('dsh-shuangyuan-market')).toBe(false)
+    expect(desktopPluginBundleMutable('dsh-community-market')).toBe(true)
+    expect(desktopPluginBundleMutable('brand-owned-plugin', ['brand-owned-plugin'])).toBe(false)
+    expect(desktopPluginBundleMutable('brand-owned-plugin', [])).toBe(true)
     expect(desktopPluginBundleMutable('../third-party-plugin')).toBe(false)
     expect(desktopPluginBundleMutable('Third-Party-Plugin')).toBe(false)
     await harness.dispose()

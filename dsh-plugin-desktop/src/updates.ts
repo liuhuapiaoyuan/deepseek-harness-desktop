@@ -228,7 +228,9 @@ export function apply(ctx: Context, config: Config): void {
     })
     refreshTray = registration.refresh
 
-    if (adapter.isPackaged && config.enabled) scheduleBackgroundCheck(config.initialDelayMs)
+    if (adapter.isPackaged && adapter.canDownload && config.enabled) {
+      scheduleBackgroundCheck(config.initialDelayMs)
+    }
 
     return async () => {
       disposed = true
