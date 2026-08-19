@@ -1,0 +1,124 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import { AccountOnboarding, AccountOnboardingDialog, type AccountOnboardingProps } from '../src/client/AccountOnboarding.js'
+import { AccountProfilePanel, AccountSettingsSection, type AccountSettingsSectionProps } from '../src/client/AccountSettingsSection.js'
+import { DeepSeekOnboardingSuppressor, type DeepSeekOnboardingSuppressorProps } from '../src/client/DeepSeekOnboardingSuppressor.js'
+import { createAccountViewStore, viewFromSession } from '../src/client/account-store.js'
+import { loginAccount, logoutAccount, readAccountSession } from '../src/client/api.js'
+import { en } from '../src/client/locales.js'
+
+vi.mock('../src/client/api.js', () => ({
+  loginAccount: vi.fn(),
+  logoutAccount: vi.fn(),
+  readAccountSession: vi.fn(),
+  refreshAccount: vi.fn(),
+}))
+
+afterEach(() => {
+  cleanup()
+  vi.resetAllMocks()
+})
+
+const t = ((key: string) => en[key as keyof typeof en] ?? key) as PropsLocale<'shuangyuan-market'>['t']
+const account = {
+  user: {
+    id: 'user-1',
+    name: 'Ada',
+    username: 'ada',
+    nickname: 'Ada',
+    email: 'ada@example.com',
+    avatar: '',
+  },
+  plan: {
+    code: 'plus',
+    name: 'Plus',
+    period: 'MONTHLY',
+    creditQuota: 1000,
+    allowedModelIds: ['gpt-test'],
+  },
+  wallet: { balance: 80, periodQuota: 1000, resetAt: '' },
+  models: [{ id: 'gpt-test', name: 'GPT Test', modality: 'text', contextWindow: 128000, maxTokens: 4096 }],
+  portalUrl: 'https://cloud.example/user',
+}
+
+describe('account onboarding', () => {
+  it('completes immediately when a session already exists', async () => {
+    vi.mocked(readAccountSession).mockResolvedValue({
+      loggedIn: true,
+      configured: true,
+      account,
+    })
+    const complete = vi.fn()
+    const store = createAccountViewStore()
+    const props = { complete, store, t } as unknown as AccountOnboardingProps
+    render(<AccountOnboarding {...props} />)
+    await waitFor(() => expect(complete).toHaveBeenCalled())
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('shows the login form when signed out', async () => {
+    vi.mocked(readAccountSession).mockResolvedValue({ loggedIn: false, configured: true })
+    vi.mocked(loginAccount).mockResolvedValue({ loggedIn: true, configured: true, account })
+    const complete = vi.fn()
+    const store = createAccountViewStore()
+    const props = { complete, store, t } as unknown as AccountOnboardingProps
+    render(<AccountOnboarding {...props} />)
+    expect(await screen.findByRole('dialog', { name: en.accountLoginTitle })).not.toBeNull()
+    fireEvent.change(screen.getByLabelText(en.accountUsername), { target: { value: 'ada' } })
+    fireEvent.change(screen.getByLabelText(en.accountPassword), { target: { value: 'secret' } })
+    fireEvent.submit(screen.getByRole('button', { name: en.accountLogin }).closest('form') as HTMLFormElement)
+    await waitFor(() => expect(loginAccount).toHaveBeenCalledWith('ada', 'secret'))
+  })
+
+  it('renders a blocking dialog with username and password fields', () => {
+    const onLogin = vi.fn(async () => {})
+    render(<AccountOnboardingDialog
+      t={t}
+      configured
+      error={null}
+      onLogin={onLogin}
+    />)
+    expect(screen.getByRole('dialog')).not.toBeNull()
+    expect(screen.getByLabelText(en.accountUsername)).not.toBeNull()
+    expect(screen.getByLabelText(en.accountPassword)).not.toBeNull()
+  })
+})
+
+describe('deepseek onboarding suppressor', () => {
+  it('completes without rendering the official API key form', async () => {
+    const complete = vi.fn()
+    const props = { complete } as unknown as DeepSeekOnboardingSuppressorProps
+    const tree = render(<DeepSeekOnboardingSuppressor {...props} />)
+    await waitFor(() => expect(complete).toHaveBeenCalled())
+    expect(tree.container.textContent).toBe('')
+  })
+})
+
+describe('account settings section', () => {
+  it('shows user, plan, and a sign-out action when signed in', async () => {
+    const store = createAccountViewStore()
+    store.set(viewFromSession({ loggedIn: true, configured: true, account }))
+    vi.mocked(logoutAccount).mockResolvedValue({ loggedIn: false, configured: true })
+    const props = { store, t } as unknown as AccountSettingsSectionProps
+    render(<AccountSettingsSection {...props} />)
+    expect(screen.getByText('Ada')).not.toBeNull()
+    expect(screen.getByText('Plus')).not.toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: en.accountLogout }))
+    await waitFor(() => expect(logoutAccount).toHaveBeenCalled())
+  })
+
+  it('exposes profile facts through the presentational panel', () => {
+    render(<AccountProfilePanel
+      t={t}
+      account={account}
+      busy={false}
+      error={null}
+      onLogout={() => {}}
+    />)
+    expect(screen.getByText(en.accountPlan)).not.toBeNull()
+    expect(screen.getByText('GPT Test')).not.toBeNull()
+    expect(screen.getByRole('link', { name: en.accountManagePlan }).getAttribute('href')).toBe(account.portalUrl)
+  })
+})
