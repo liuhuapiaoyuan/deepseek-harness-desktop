@@ -1,0 +1,12 @@
+# Qianchuan Host starts the local MCP HTTP server. The official mcp-client
+# row requires @deepseek-ai/dsh-mcp-client to be installed in the profile.
+- insert:
+    - id: qianchuan
+      name: dsh-plugin-qianchuan
+    - id: mcp-qianchuan
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        transport: streamable-http
+        serverName: qianchuan
+        url: http://127.0.0.1:18765/mcp
+        failOnStartupError: false

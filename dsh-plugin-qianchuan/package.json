@@ -1,0 +1,77 @@
+{
+  "name": "dsh-plugin-qianchuan",
+  "version": "0.1.0-dev.0",
+  "private": true,
+  "description": "Local Qianchuan advertising MCP server for DeepSeek Harness",
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/anywhere-labs/deepseek-harness-desktop.git",
+    "directory": "dsh-plugin-qianchuan"
+  },
+  "homepage": "https://github.com/anywhere-labs/deepseek-harness-desktop/tree/master/dsh-plugin-qianchuan#readme",
+  "bugs": {
+    "url": "https://github.com/anywhere-labs/deepseek-harness-desktop/issues"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/index.d.ts",
+  "bin": {
+    "qianchuan-mcp": "lib/mcp/stdio.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "files": [
+    "cordis.patch.yml",
+    "lib/**",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": "^22.19.0 || >=24.0.0"
+  },
+  "scripts": {
+    "build": "node scripts/clean.mjs && tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.tests.json --noEmit",
+    "test": "vitest run",
+    "check": "yarn run build && node scripts/verify-package-exports.mjs && yarn run typecheck && yarn run test",
+    "prepack": "yarn run check"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "4.0.1",
+    "@deepseek-ai/dsh-mcp-client": "0.1.0-rc.7",
+    "@deepseek-ai/schemastery": "^3.18.1"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "4.0.1",
+    "@deepseek-ai/dsh-mcp-client": "0.1.0-rc.7",
+    "@deepseek-ai/schemastery": "^3.18.1",
+    "@types/node": "^22.20.0",
+    "typescript": "6.0.3",
+    "vitest": "4.1.8"
+  },
+  "keywords": [
+    "deepseek",
+    "dsh",
+    "plugin",
+    "qianchuan",
+    "mcp"
+  ]
+}
