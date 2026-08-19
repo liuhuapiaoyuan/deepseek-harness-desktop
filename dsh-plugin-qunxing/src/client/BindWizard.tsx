@@ -42,6 +42,7 @@ export function BindWizard({
   busy,
   error,
   onApiKey,
+  onLabel,
   onOpenAuth,
   onValidate,
   onBack,
@@ -83,6 +84,17 @@ export function BindWizard({
               disabled={busy}
               placeholder={t('shopsApiKeyPlaceholder')}
               onChange={event => { onApiKey(event.target.value) }}
+            />
+          </label>
+          <label className="qunxingShopField">
+            <span>{t('shopsLabel')}</span>
+            <input
+              type="text"
+              autoComplete="off"
+              value={label}
+              disabled={busy}
+              placeholder={t('shopsLabelPlaceholder')}
+              onChange={event => { onLabel(event.target.value) }}
             />
           </label>
           {error === null ? null : <p className="qunxingShopError" role="alert">{error}</p>}
