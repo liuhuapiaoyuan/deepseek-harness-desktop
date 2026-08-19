@@ -12,3 +12,10 @@ node_modules/
 dsh-plugin-desktop/dist/
 dsh-plugin-desktop/lib/
 dsh-community-market/lib/
+dsh-shuangyuan-market/lib/
+dsh-plugin-kexiaoda/lib/
+dsh-plugin-qunxing/lib/
+dsh-plugin-qianchuan/lib/
+.env
+!.env.example
+
