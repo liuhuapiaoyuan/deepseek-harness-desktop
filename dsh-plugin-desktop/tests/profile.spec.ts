@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { afterEach, describe, expect, it } from 'vitest'
 import { composeEntries, initProfile, PROFILE_TEMPLATES } from '@deepseek-ai/dsh-app-boot'
+import { DESKTOP_BUILTIN_PLUGINS } from '../src/builtin-plugins.ts'
 import {
   DESKTOP_PACKAGE_NAME,
   desktopShellModeFromSettings,
@@ -133,6 +134,17 @@ describe('desktop profile composition', {
       '@deepseek-ai/dsh-base',
       '@deepseek-ai/dsh-web-app',
       'brand-owned-plugin',
+      'third-party-one',
+    ])
+    expect(desktopBundleList([
+      '@deepseek-ai/dsh-base',
+      'third-party-one',
+      '@michengai/dsh-codex-ui',
+    ], ['brand-owned-plugin', ...DESKTOP_BUILTIN_PLUGINS])).toEqual([
+      '@deepseek-ai/dsh-base',
+      '@deepseek-ai/dsh-web-app',
+      'brand-owned-plugin',
+      ...DESKTOP_BUILTIN_PLUGINS,
       'third-party-one',
     ])
   })
@@ -308,6 +320,52 @@ describe('desktop profile composition', {
     const isolatedHome = temporaryHome()
     const isolated = prepareDesktopProfile(undefined, isolatedHome, 'darwin')
     expect(composeEntries([isolated.patches]).find(row => row.id === 'brand-owned-plugin')).toBeUndefined()
+  })
+
+  it('composes product builtin plugins as ordinary profile bundles', () => {
+    const home = temporaryHome()
+    const prepared = prepareDesktopProfile(
+      undefined,
+      home,
+      'darwin',
+      'desktop',
+      undefined,
+      { brandPlugins: [...DESKTOP_BUILTIN_PLUGINS] },
+    )
+    const rows = composeEntries([prepared.patches])
+    expect(prepared.profile.layers.map(layer => layer.packageName)).toEqual(expect.arrayContaining([
+      ...DESKTOP_BUILTIN_PLUGINS,
+    ]))
+    expect(rows.find(row => row.id === 'codex-ui')).toEqual({
+      id: 'codex-ui',
+      name: '@michengai/dsh-codex-ui',
+    })
+    expect(rows.find(row => row.id === 'ui-sidebar')?.disabled).toBe(true)
+    expect(rows.find(row => row.id === 'agency-agents')).toEqual({
+      id: 'agency-agents',
+      name: '@michengai/dsh-agency-agents',
+      config: { divisions: ['marketing'] },
+    })
+    expect(rows.find(row => row.id === 'agency-agents-remote')).toEqual({
+      id: 'agency-agents-remote',
+      name: '@michengai/dsh-agency-agents/remote',
+    })
+    expect(rows.find(row => row.id === 'skills-manager')).toEqual({
+      id: 'skills-manager',
+      name: '@michengai/dsh-skills-manager',
+    })
+    expect(rows.find(row => row.id === 'workspace-archive-manager')).toEqual({
+      id: 'workspace-archive-manager',
+      name: '@michengai/dsh-archive-manager/workspace',
+    })
+    expect(rows.find(row => row.id === 'im-connect')).toEqual({
+      id: 'im-connect',
+      name: '@michengai/dsh-im-connect',
+    })
+    expect(rows.find(row => row.id === 'dsh-automation')).toEqual(expect.objectContaining({
+      id: 'dsh-automation',
+      name: '@michengai/dsh-automation',
+    }))
   })
 
   it('boots a selected Web profile without overriding its compatibility UI rows', () => {

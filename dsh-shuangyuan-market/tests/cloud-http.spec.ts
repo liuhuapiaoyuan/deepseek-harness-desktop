@@ -19,4 +19,23 @@ describe('cloud http helpers', () => {
       .toBe('https://cloud.example/api/desktop/session')
     expect(() => cloudRequestUrl('https://cloud.example', 'https://evil.example/x')).toThrow(CloudAccountError)
   })
+
+  it('falls back to the unpackaged catalog origin when no cloud URL is set', () => {
+    const previousCloud = process.env.DSH_SHUANGYUAN_CLOUD_BASE_URL
+    const previousDev = process.env.DSH_SHUANGYUAN_MARKET_DEV
+    const previousCatalog = process.env.DSH_SHUANGYUAN_MARKET_API_BASE_URL
+    delete process.env.DSH_SHUANGYUAN_CLOUD_BASE_URL
+    process.env.DSH_SHUANGYUAN_MARKET_DEV = '1'
+    process.env.DSH_SHUANGYUAN_MARKET_API_BASE_URL = 'http://127.0.0.1:3000/'
+    try {
+      expect(resolveCloudBaseUrl('')).toBe('http://127.0.0.1:3000')
+    } finally {
+      if (previousCloud === undefined) delete process.env.DSH_SHUANGYUAN_CLOUD_BASE_URL
+      else process.env.DSH_SHUANGYUAN_CLOUD_BASE_URL = previousCloud
+      if (previousDev === undefined) delete process.env.DSH_SHUANGYUAN_MARKET_DEV
+      else process.env.DSH_SHUANGYUAN_MARKET_DEV = previousDev
+      if (previousCatalog === undefined) delete process.env.DSH_SHUANGYUAN_MARKET_API_BASE_URL
+      else process.env.DSH_SHUANGYUAN_MARKET_API_BASE_URL = previousCatalog
+    }
+  })
 })

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { ShopStore } from '../src/commerce/shops.js'
-import { emptyShopSettings } from '../src/commerce/shop-settings.js'
+import { emptyShopSettings, type QianchuanShopSettings } from '../src/commerce/shop-settings.js'
 
 async function store(apiKey: string): Promise<{ shops: ShopStore, dir: string }> {
   const dir = await mkdtemp(join(tmpdir(), 'qianchuan-shops-'))
@@ -108,7 +108,7 @@ describe('qianchuan shop store', () => {
   it('resolves each shop through the API key of its own binding', async () => {
     const { dir, shops } = await store('fallback-key')
     dirs.push(dir)
-    let value = {
+    let value: QianchuanShopSettings = {
       ...emptyShopSettings(),
       currentShopId: 'shop-a',
       shops: [

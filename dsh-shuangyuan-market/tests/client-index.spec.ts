@@ -81,6 +81,8 @@ describe('community market client registration', () => {
       'settings.onboarding',
       'settings.onboarding',
       'settings.section',
+      'settings.section',
+      'settings.action',
     ])
   })
 
@@ -90,7 +92,7 @@ describe('community market client registration', () => {
     apply(test.context)
     test.injections.forEach(value => { value.factory() })
 
-    expect(test.registrations).toHaveLength(6)
+    expect(test.registrations).toHaveLength(8)
     expect(test.registrations.map(value => value.spec)).toEqual([
       expect.objectContaining({
         name: 'settings.plugins.tab',
@@ -128,6 +130,18 @@ describe('community market client registration', () => {
         order: 5,
         locale: NS,
       }),
+      expect.objectContaining({
+        name: 'settings.section',
+        id: 'models',
+        order: 10,
+        priority: -1,
+      }),
+      expect.objectContaining({
+        name: 'settings.action',
+        id: 'open-document',
+        order: 0,
+        priority: -1,
+      }),
     ])
     const [settings, launcher, overlay, onboarding, suppressor, section] = test.registrations.map(value => value.spec)
     expect(typeof settings?.label).toBe('function')
@@ -135,11 +149,10 @@ describe('community market client registration', () => {
     expect(typeof launcher?.label).toBe('function')
     expect(launcher?.store).toBe(overlay?.store)
     expect(typeof overlay?.inject).toBe('function')
-    expect(typeof onboarding?.inject).toBe('function')
     expect(typeof section?.label).toBe('function')
-    expect(typeof section?.inject).toBe('function')
-    expect((onboarding?.inject as () => { store: unknown })().store)
-      .toBe((section?.inject as () => { store: unknown })().store)
+    expect(onboarding?.store).toBe(section?.store)
+    expect(onboarding?.inject).toBeUndefined()
+    expect(section?.inject).toBeUndefined()
     expect(suppressor?.inject).toBeUndefined()
   })
 })

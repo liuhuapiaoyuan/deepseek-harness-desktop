@@ -18,6 +18,7 @@ import {
   type Profile,
 } from '@deepseek-ai/dsh-app-boot'
 import { withFileLock, writeFileAtomic } from '@deepseek-ai/dsh-atomic-write'
+import { DESKTOP_BUILTIN_PLUGINS } from './builtin-plugins.ts'
 import { assertDesktopProfileName } from './profile-manager.ts'
 import { loadDesktopBrandSnapshot } from './brand-snapshot.ts'
 
@@ -41,6 +42,7 @@ const IMMUTABLE_BUNDLES = new Set([
   '@deepseek-ai/dsh-desktop-app',
   'dsh-plugin-desktop',
   'dsh-shuangyuan-market',
+  ...DESKTOP_BUILTIN_PLUGINS,
 ])
 
 /** One direct bundle declared by the active profile. */

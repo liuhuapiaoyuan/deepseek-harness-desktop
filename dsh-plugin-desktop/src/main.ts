@@ -65,6 +65,7 @@ import {
   type DesktopStartupFailureStage,
 } from './startup-recovery-window.ts'
 import { routeDesktopStartupFailure } from './startup-failure-routing.ts'
+import { DESKTOP_BUILTIN_PLUGINS } from './builtin-plugins.ts'
 import { desktopInstallAnchor, prepareDesktopProfile, type SkippedOptionalEntry } from './profile.ts'
 import { loadDesktopBrandSnapshot } from './brand-snapshot.ts'
 import type { DesktopPnpmBootstrap } from './pnpm.ts'
@@ -523,8 +524,12 @@ async function start(): Promise<void> {
       process.platform,
       activeProfileName,
       pluginManagementStatePath,
-      { brandPlugins: loadDesktopBrandSnapshot().plugins ?? [] },
+      { brandPlugins: [
+        ...(loadDesktopBrandSnapshot().plugins ?? []),
+        ...DESKTOP_BUILTIN_PLUGINS,
+      ] },
     )
+    process.env.DSH_PROFILE_DIR = prepared.profile.dir
     startupStage = 'runtime-bootstrap'
     const dshBootstrapPath = fileURLToPath(new URL('./desktop-cli.js', import.meta.url))
     const dshRuntime = process.platform === 'win32'

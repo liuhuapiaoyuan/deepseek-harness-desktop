@@ -25,6 +25,7 @@ export const DEFAULT_MODEL_NAMESPACE = settingsNamespace('agent-default-model')
 export interface AccountSettingsWriter {
   mutate(ns: ReturnType<typeof settingsNamespace>, ops: readonly SettingsPathOp[]): Promise<void>
   update(ns: ReturnType<typeof settingsNamespace>, patch: object): Promise<void>
+  replace(ns: ReturnType<typeof settingsNamespace>, section: object): Promise<void>
 }
 
 export interface AccountServiceOptions {
@@ -370,6 +371,11 @@ export class MarketAccountService {
       }])
     } catch {
       // llm-pi-ai may be unregistered in unit tests.
+    }
+    try {
+      await this.settings.replace(DEFAULT_MODEL_NAMESPACE, {})
+    } catch {
+      // agent-default-model may be unregistered in unit tests.
     }
   }
 }

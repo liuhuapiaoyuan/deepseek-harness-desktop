@@ -132,6 +132,29 @@ describe('published package surface', () => {
     expect(manifest.dependencies).not.toHaveProperty('dsh-community-market')
   })
 
+  it('ships the MichengAI Codex suite as pinned packages without composing them in the desktop patch', () => {
+    const patch = readFileSync(new URL('cordis.patch.yml', packageRoot), 'utf8')
+    const main = readFileSync(new URL('src/main.ts', packageRoot), 'utf8')
+    const builtins = readFileSync(new URL('src/builtin-plugins.ts', packageRoot), 'utf8')
+    const plugins = [
+      '@michengai/dsh-codex-ui',
+      '@michengai/dsh-agency-agents',
+      '@michengai/dsh-skills-manager',
+      '@michengai/dsh-archive-manager',
+      '@michengai/dsh-im-connect',
+      '@michengai/dsh-automation',
+    ]
+    expect(main).toContain("from './builtin-plugins.ts'")
+    expect(main).toContain('...DESKTOP_BUILTIN_PLUGINS')
+    expect(builtins).toContain("export const DESKTOP_BUILTIN_PLUGINS")
+    for (const name of plugins) {
+      expect(manifest.dependencies).toHaveProperty(name)
+      expect(builtins).toContain(`'${name}'`)
+      expect(patch).not.toContain(`name: ${name}`)
+      expect(patch).not.toContain(`name: '${name}'`)
+    }
+  })
+
   it('ships workspace brand plugins as ordinary packages without composing them in the desktop patch', () => {
     const patch = readFileSync(new URL('cordis.patch.yml', packageRoot), 'utf8')
     const main = readFileSync(new URL('src/main.ts', packageRoot), 'utf8')
@@ -143,7 +166,8 @@ describe('published package surface', () => {
       'src/brand-snapshot.ts',
       'cordis.patch.yml',
     ].map(relative => readFileSync(new URL(relative, packageRoot), 'utf8')).join('\n')
-    expect(main).toContain('brandPlugins: loadDesktopBrandSnapshot().plugins ?? []')
+    expect(main).toContain('...(loadDesktopBrandSnapshot().plugins ?? [])')
+    expect(main).toContain('...DESKTOP_BUILTIN_PLUGINS')
     expect(composition).not.toMatch(/kexiaoda/iu)
     expect(composition).not.toMatch(/qunxing/iu)
     for (const entry of readdirSync(new URL('brands/', workspaceRoot), { withFileTypes: true })) {
@@ -158,6 +182,51 @@ describe('published package surface', () => {
         expect(patch).not.toContain(`name: ${name as string}`)
       }
     }
+  })
+
+  it('ships only the marketing Agency expert roster and enables it by default', () => {
+    const patchPath = './patches/dsh-agency-agents@0.1.20.patch'
+    expect(workspaceManifest.resolutions).toMatchObject({
+      '@michengai/dsh-agency-agents@npm:0.1.20': expect.stringContaining(patchPath),
+    })
+    const patch = readFileSync(new URL(patchPath, workspaceRoot), 'utf8')
+    expect(patch).toContain('const DEFAULT_ENABLED = [')
+    expect(patch).toContain('marketing-xiaohongshu-specialist')
+    expect(patch).toContain('{ enabled: DEFAULT_ENABLED }')
+    expect(patch).toContain('.filter((e) => e.division === "marketing")')
+    expect(patch).toContain('marketing expert roster from The Agency')
+    expect(manifest.dependencies['@michengai/dsh-agency-agents']).toBe('0.1.20')
+    const lockfile = readFileSync(new URL('yarn.lock', workspaceRoot), 'utf8')
+    expect(lockfile).toContain('@michengai/dsh-agency-agents@patch:@michengai/dsh-agency-agents@npm%3A0.1.20#./patches/dsh-agency-agents@0.1.20.patch')
+    const installedHost = readFileSync(new URL(
+      'node_modules/@michengai/dsh-agency-agents/lib/index.js',
+      packageRoot,
+    ), 'utf8')
+    const installedClient = readFileSync(new URL(
+      'node_modules/@michengai/dsh-agency-agents/lib/client.js',
+      packageRoot,
+    ), 'utf8')
+    expect(installedHost).toContain('const DEFAULT_ENABLED = [')
+    expect(installedHost).toContain('{ enabled: DEFAULT_ENABLED }')
+    expect(installedClient).toContain('.filter((e) => e.division === "marketing")')
+  })
+
+  it('lets Codex UI About detect Desktop-composed companion plugins', () => {
+    const patchPath = './patches/dsh-codex-ui@0.2.60.patch'
+    expect(workspaceManifest.resolutions).toMatchObject({
+      '@michengai/dsh-codex-ui@npm:0.2.60': expect.stringContaining(patchPath),
+    })
+    const patch = readFileSync(new URL(patchPath, workspaceRoot), 'utf8')
+    expect(patch).toContain('createRequire')
+    expect(patch).toContain('requireInstalledPackage.resolve')
+    expect(patch).toContain('dsh-shuangyuan-market')
+    expect(manifest.dependencies['@michengai/dsh-codex-ui']).toBe('0.2.60')
+    const installedHost = readFileSync(new URL(
+      'node_modules/@michengai/dsh-codex-ui/dist/index.mjs',
+      packageRoot,
+    ), 'utf8')
+    expect(installedHost).toContain('createRequire')
+    expect(installedHost).toContain('dsh-shuangyuan-market')
   })
 
   it('patches the browse panel with the Windows native-picker icon bridge', () => {
@@ -263,6 +332,7 @@ describe('published package surface', () => {
     expect(ready).toBeGreaterThan(logs)
     expect(main).toContain("app.setPath('userData', identity.userDataDir)")
     expect(main).toContain('process.env.DSH_HOME = identity.harnessHome')
+    expect(main).toContain('process.env.DSH_PROFILE_DIR = prepared.profile.dir')
     expect(main).toContain('app.setAppUserModelId(identity.appUserModelId)')
     expect(main).not.toContain("app.setAppUserModelId('ai.deepseek.dsh.desktop')")
   })

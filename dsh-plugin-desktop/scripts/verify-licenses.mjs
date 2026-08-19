@@ -33,6 +33,20 @@ const ALLOWED_LICENSES = new Set([
   'Python-2.0',
 ])
 
+/** Non-SPDX license strings that mean an allowlisted SPDX identifier. */
+const LICENSE_ALIASES = new Map([
+  ['Apache 2.0', 'Apache-2.0'],
+])
+
+/**
+ * Product-pinned plugin SDKs whose npm `license` field is not an open SPDX
+ * identifier. `@tencent-connect/qqbot-connector` is the official Tencent QQ
+ * Bot scan-login SDK required by `@michengai/dsh-im-connect`.
+ */
+const REVIEWED_NONSPDX_PACKAGES = new Map([
+  ['@tencent-connect/qqbot-connector', 'UNLICENSED'],
+])
+
 /**
  * Licenses that permit redistribution only when their notice obligations are
  * honored. Sharp ships libvips as a separate @img/sharp-libvips-* package on
@@ -68,15 +82,17 @@ function resolvePackageManifest(name, fromManifestPath) {
 /** Normalize the license field of one package manifest. */
 function licenseExpression(manifest) {
   const value = manifest.license
-  if (typeof value === 'string') return value
-  if (typeof value === 'object' && value !== null && typeof value.type === 'string') return value.type
-  if (Array.isArray(manifest.licenses)) {
-    return manifest.licenses
+  let license
+  if (typeof value === 'string') license = value
+  else if (typeof value === 'object' && value !== null && typeof value.type === 'string') {
+    license = value.type
+  } else if (Array.isArray(manifest.licenses)) {
+    license = manifest.licenses
       .map((item) => (typeof item === 'string' ? item : item.type))
       .filter(Boolean)
       .join(' OR ')
   }
-  return undefined
+  return license === undefined ? undefined : LICENSE_ALIASES.get(license) ?? license
 }
 
 const failures = []
@@ -95,7 +111,12 @@ for (let index = 0; index < queue.length; index += 1) {
     const hasLicenseFile = existsSync(join(dirname(current.manifestPath), 'LICENSE'))
       || existsSync(join(dirname(current.manifestPath), 'LICENSE.md'))
       || existsSync(join(dirname(current.manifestPath), 'LICENSE.txt'))
-    if (license === undefined && !hasLicenseFile) {
+    const reviewedLicense = REVIEWED_NONSPDX_PACKAGES.get(current.name)
+    if (reviewedLicense !== undefined) {
+      if (license !== reviewedLicense) {
+        failures.push(`${current.name}: reviewed license ${JSON.stringify(reviewedLicense)} no longer matches ${JSON.stringify(license)}`)
+      }
+    } else if (license === undefined && !hasLicenseFile) {
       failures.push(`${current.name}: no license field and no LICENSE file`)
     } else if (license !== undefined && license.startsWith('SEE LICENSE IN ')) {
       if (!hasLicenseFile) {

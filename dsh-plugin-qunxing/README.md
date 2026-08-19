@@ -9,9 +9,8 @@ It stays on additive seats. Official `sidebar` and `conversation` occupants keep
 What this plugin contributes:
 
 - CSS token overrides (cyan primary, matching the QX mark)
-- A read-only `sidebar.footer.action` product mark
 - A click-through `shell.overlay` presenter that publishes localized brand strings
-- Styles that cover official DeepSeek chrome through documented renderer seams (`[data-slot="sidebar"]`, `[data-phase="hero"]`) and the shipped wordmark/fish SVG viewBoxes
+- Styles that cover official DeepSeek chrome through documented renderer seams (`[data-slot="sidebar"]`, `[data-phase="hero"]`) and the shipped wordmark/fish SVG viewBoxes, including the QX mark beside the sidebar title
 
 Install it like any other profile plugin:
 

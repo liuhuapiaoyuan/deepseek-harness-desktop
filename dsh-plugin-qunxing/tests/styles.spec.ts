@@ -29,10 +29,10 @@ describe('qunxing stylesheet installer', () => {
     expect(style?.textContent).toContain('--dsw-alias-state-business-primary')
     expect(style?.textContent).toContain('--dsw-alias-button-info-fill')
     expect(style?.textContent).toContain(`[data-slot="sidebar"] svg[viewBox="${OFFICIAL_WORDMARK_VIEWBOX}"]`)
+    expect(style?.textContent).toContain(`[data-slot="sidebar"] button:has(> svg[viewBox="${OFFICIAL_WORDMARK_VIEWBOX}"])::before`)
     expect(style?.textContent).toContain(`[data-phase="hero"] svg[viewBox="${OFFICIAL_FISH_VIEWBOX}"]`)
     expect(style?.textContent).toContain('var(--qunxing-headline)')
     expect(style?.textContent).toContain('var(--qunxing-badge)')
-    expect(style?.textContent).toContain('.qunxingBrandLogo')
     expect(style?.textContent).toContain('.qunxingShortcuts')
     expect(style?.textContent).toContain('.qunxingShortcut')
     expect(style?.textContent).toContain(QUNXING_CHIP_PEACH)
@@ -42,9 +42,15 @@ describe('qunxing stylesheet installer', () => {
     expect(style?.textContent).toContain('.qunxingShopSection')
     expect(style?.textContent).toContain('.qunxingShopGuide')
     expect(style?.textContent).toContain('.qunxingShopForm')
+    expect(style?.textContent).toContain('.qunxingShopBinding')
     expect(style?.textContent).toContain('--qunxing-ocean-well')
+    expect(style?.textContent).toContain('.qunxingAbout')
+    expect(style?.textContent).toContain('.qunxingAboutFeatures')
+    expect(style?.textContent).toContain('[data-qunxing-skin] .dcu-about > h2')
+    expect(style?.textContent).toContain('var(--qunxing-ui-about-title)')
+    expect(style?.textContent).toContain('var(--qunxing-ui-about-dependency-ui)')
     expect(style?.textContent).toContain('data:image/svg+xml')
-    expect(style?.textContent).not.toContain('.qunxingBrandMark[data-wide="true"] {\n  min-width: 0;\n  width: 100%;')
+    expect(style?.textContent).not.toContain('.qunxingBrandMark')
 
     dispose()
     expect(document.querySelector(`style[data-plugin="${STYLE_PLUGIN}"]`)).toBeNull()
@@ -84,9 +90,9 @@ describe('qunxing stylesheet installer', () => {
     } as never)
 
     expect(injections).toEqual([
-      'sidebar.footer.action',
       'shell.overlay',
       'conversation.input.dock',
+      'settings.section',
       'settings.section',
     ])
     expect(document.querySelector(`style[data-plugin="${STYLE_PLUGIN}"]`)).not.toBeNull()

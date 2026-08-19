@@ -1,90 +1,105 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import { Button } from '@deepseek-ai/dsh-client-ui-primitives'
+import type { PropsLocale, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots'
 import { loginAccount, logoutAccount, readAccountSession } from './api.js'
 import { accountErrorCopy } from './account-errors.js'
 import { AccountLoginForm } from './AccountLoginForm.js'
-import { viewFromSession, type AccountViewStore } from './account-store.js'
+import { viewFromSession, type createAccountViewStore } from './account-store.js'
 import type { MarketAccountSnapshot } from '../api-types.js'
-
-export interface AccountSettingsSectionInjected {
-  store: AccountViewStore
-}
 
 export type AccountSettingsSectionProps =
   PropsRuntime<'settings.section'>
+  & PropsStore<ReturnType<typeof createAccountViewStore>>
   & PropsLocale<'shuangyuan-market'>
-  & InjectFace<AccountSettingsSectionInjected>
 
-export function AccountSettingsSection({ store, t }: AccountSettingsSectionProps): ReactNode {
-  const state = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot)
+export function AccountSettingsSection({ useStore, actions, t }: AccountSettingsSectionProps): ReactNode {
+  const status = useStore(state => state.status)
+  const configured = useStore(state => state.configured)
+  const storedError = useStore(state => state.error)
+  const account = useStore(state => state.account)
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (state.status !== 'loading') return
+    if (status !== 'loading') return
     const controller = new AbortController()
     void readAccountSession(controller.signal).then(
-      session => { store.set(viewFromSession(session)) },
+      session => { actions.replace(viewFromSession(session)) },
       cause => {
         if (controller.signal.aborted) return
-        store.set({ status: 'signed-out', configured: true, error: accountErrorCopy(cause, t) })
+        actions.replace({
+          status: 'signed-out',
+          configured: true,
+          error: accountErrorCopy(cause, t),
+          account: null,
+        })
       },
     )
     return () => { controller.abort() }
-  }, [state.status, store, t])
+  }, [actions, status, t])
 
   useEffect(() => {
-    if (state.status === 'signed-out') setError(state.error)
-  }, [state])
+    if (status === 'signed-out') setError(storedError)
+  }, [status, storedError])
 
-  if (state.status === 'loading') {
+  if (status === 'loading') {
     return <p className="dshAccountStatus">{t('accountLoading')}</p>
   }
 
-  if (state.status === 'signed-out') {
+  if (status === 'signed-out') {
     return (
       <section className="dshAccountSection">
-        <AccountLoginForm
-          title={t('accountNav')}
-          intro={state.configured ? t('accountLoginIntro') : t('accountNotConfigured')}
-          usernameLabel={t('accountUsername')}
-          passwordLabel={t('accountPassword')}
-          submitLabel={t('accountLogin')}
-          submittingLabel={t('accountLoggingIn')}
-          username={username}
-          password={password}
-          error={error}
-          busy={busy}
-          disabled={!state.configured}
-          onUsername={setUsername}
-          onPassword={setPassword}
-          onSubmit={() => {
-            setBusy(true)
-            setError(null)
-            void loginAccount(username, password).then(
-              session => {
-                setBusy(false)
-                setPassword('')
-                store.set(viewFromSession(session))
-              },
-              cause => {
-                setBusy(false)
-                setError(accountErrorCopy(cause, t))
-              },
-            )
-          }}
-        />
+        {configured ? (
+          <AccountLoginForm
+            title={t('accountNav')}
+            intro={t('accountLoginIntro')}
+            usernameLabel={t('accountUsername')}
+            passwordLabel={t('accountPassword')}
+            submitLabel={t('accountLogin')}
+            submittingLabel={t('accountLoggingIn')}
+            username={username}
+            password={password}
+            error={error}
+            busy={busy}
+            onUsername={setUsername}
+            onPassword={setPassword}
+            onSubmit={() => {
+              setBusy(true)
+              setError(null)
+              void loginAccount(username, password).then(
+                session => {
+                  setBusy(false)
+                  setPassword('')
+                  actions.replace(viewFromSession(session))
+                },
+                cause => {
+                  setBusy(false)
+                  setError(accountErrorCopy(cause, t))
+                },
+              )
+            }}
+          />
+        ) : (
+          <>
+            <h2 className="dshAccountTitle">{t('accountNav')}</h2>
+            <p className="dshAccountIntro">{t('accountNotConfigured')}</p>
+          </>
+        )}
       </section>
     )
+  }
+
+  if (account === null) {
+    return <p className="dshAccountStatus">{t('accountLoading')}</p>
   }
 
   return (
     <AccountProfilePanel
       t={t}
-      account={state.account}
+      account={account}
       busy={busy}
       error={error}
       onLogout={() => {
@@ -93,7 +108,7 @@ export function AccountSettingsSection({ store, t }: AccountSettingsSectionProps
         void logoutAccount().then(
           session => {
             setBusy(false)
-            store.set(viewFromSession(session))
+            actions.replace(viewFromSession(session))
           },
           cause => {
             setBusy(false)
@@ -151,9 +166,9 @@ export function AccountProfilePanel({
         <a className="dshAccountPortal" href={account.portalUrl} target="_blank" rel="noreferrer">{t('accountManagePlan')}</a>
       ) : null}
       {error === null ? null : <p className="dshAccountError" role="alert">{error}</p>}
-      <button className="dshAccountSubmit" type="button" disabled={busy} onClick={onLogout}>
+      <Button variant="primary" type="button" disabled={busy} onClick={onLogout}>
         {busy ? t('accountSigningOut') : t('accountLogout')}
-      </button>
+      </Button>
     </section>
   )
 }

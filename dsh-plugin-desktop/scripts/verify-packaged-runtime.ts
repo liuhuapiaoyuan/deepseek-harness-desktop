@@ -118,6 +118,12 @@ export const REQUIRED_UNPACKED_PACKAGE_SPECIFIERS = [
   'dsh-plugin-desktop/package.json',
   '@deepseek-ai/dsh-base/package.json',
   '@deepseek-ai/dsh-web-app/package.json',
+  '@michengai/dsh-codex-ui/package.json',
+  '@michengai/dsh-agency-agents/package.json',
+  '@michengai/dsh-skills-manager/package.json',
+  '@michengai/dsh-archive-manager/package.json',
+  '@michengai/dsh-im-connect/package.json',
+  '@michengai/dsh-automation/package.json',
 ] as const
 
 /** Injectable archive listing seam used by focused tests. */

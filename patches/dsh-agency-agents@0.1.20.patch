@@ -1,0 +1,124 @@
+diff --git a/lib/client.js b/lib/client.js
+index 52347aacaee22ebaed654448acabb9e3bbc8204c..a376a2e6da8c9bea36cd782c7a783780221338a3 100644
+--- a/lib/client.js
++++ b/lib/client.js
+@@ -6640,23 +6640,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
+ 		/** 本插件客户端词条字典命名空间。 */
+ 		const NS = "agency";
+ 		const DIVISION_ORDER = [
+-			"academic",
+-			"design",
+-			"engineering",
+-			"finance",
+-			"game-development",
+-			"gis",
+-			"healthcare",
+-			"marketing",
+-			"paid-media",
+-			"product",
+-			"project-management",
+-			"sales",
+-			"security",
+-			"spatial-computing",
+-			"specialized",
+-			"support",
+-			"testing"
++			"marketing"
+ 		];
+ 		const EXPERTS = ROSTER.map((e) => ({
+ 			slug: e.slug,
+@@ -6668,7 +6652,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
+ 			divisionEn: EN_DIVISION[e.division] ?? e.division,
+ 			description: e.description,
+ 			descriptionEn: e.descriptionEn
+-		})).sort((a, b) => a.division.localeCompare(b.division) || a.slug.localeCompare(b.slug));
++		})).filter((e) => e.division === "marketing").sort((a, b) => a.division.localeCompare(b.division) || a.slug.localeCompare(b.slug));
+ 		/** 按当前语言比较专家显示名，供设置页和菜单分组排序。 */
+ 		function compareExpertName(a, b, active) {
+ 			const left = active === "en" ? a.nameEn : a.name;
+diff --git a/lib/index.js b/lib/index.js
+index b3ac823248d8b1dfda188c809395bd5e847f1515..12919c9a6eef6d785361859c4cebbd6ef9619f1f 100644
+--- a/lib/index.js
++++ b/lib/index.js
+@@ -14,23 +14,46 @@ const inject = [
+ 	"settings"
+ ];
+ const DEFAULT_DIVISIONS = [
+-	"academic",
+-	"design",
+-	"engineering",
+-	"finance",
+-	"game-development",
+-	"gis",
+-	"healthcare",
+-	"marketing",
+-	"paid-media",
+-	"product",
+-	"project-management",
+-	"sales",
+-	"security",
+-	"spatial-computing",
+-	"specialized",
+-	"support",
+-	"testing"
++	"marketing"
++];
++/** Desktop ships the marketing roster enabled so experts appear in the @ menu. */
++const DEFAULT_ENABLED = [
++	"marketing-aeo-foundations",
++	"marketing-agentic-search-optimizer",
++	"marketing-ai-citation-strategist",
++	"marketing-app-store-optimizer",
++	"marketing-baidu-seo-specialist",
++	"marketing-bilibili-content-strategist",
++	"marketing-book-co-author",
++	"marketing-carousel-growth-engine",
++	"marketing-china-ecommerce-operator",
++	"marketing-china-market-localization-strategist",
++	"marketing-content-creator",
++	"marketing-cross-border-ecommerce",
++	"marketing-douyin-strategist",
++	"marketing-email-strategist",
++	"marketing-global-podcast-strategist",
++	"marketing-growth-hacker",
++	"marketing-instagram-curator",
++	"marketing-kuaishou-strategist",
++	"marketing-linkedin-content-creator",
++	"marketing-livestream-commerce-coach",
++	"marketing-multi-platform-publisher",
++	"marketing-podcast-strategist",
++	"marketing-pr-communications-manager",
++	"marketing-private-domain-operator",
++	"marketing-reddit-community-builder",
++	"marketing-seo-specialist",
++	"marketing-short-video-editing-coach",
++	"marketing-social-media-strategist",
++	"marketing-tiktok-strategist",
++	"marketing-twitter-engager",
++	"marketing-video-optimization-specialist",
++	"marketing-wechat-official-account",
++	"marketing-weibo-strategist",
++	"marketing-x-twitter-intelligence-analyst",
++	"marketing-xiaohongshu-specialist",
++	"marketing-zhihu-strategist"
+ ];
+ /** 额外扫描的源目录：不在标准 division 内、但仍是合法智能体的集成（如 mcp-memory）。 */
+ const EXTRA_SOURCES = [{
+@@ -255,7 +278,7 @@ function resolveExpert(experts, query, locale = "zh") {
+ function apply(ctx, config) {
+ 	const maxDepth = normalizeMaxDepth(config.maxDepth);
+ 	let enabledSource = () => [];
+-	installSettingsSection(ctx, settingsNamespace("agency-agents"), z.object({ enabled: z.array(z.string()) }), { enabled: [] }, {
++	installSettingsSection(ctx, settingsNamespace("agency-agents"), z.object({ enabled: z.array(z.string()) }), { enabled: DEFAULT_ENABLED }, {
+ 		setSource: (current) => {
+ 			enabledSource = () => current().enabled;
+ 		},
+@@ -496,7 +519,7 @@ function apply(ctx, config) {
+ 		order: 117,
+ 		text: (context) => {
+ 			if (context.agent?.session?.header?.parentSession !== void 0) return "";
+-			return "## Agency expert mode\nThe parent session has a roster of domain experts from The Agency (specialists across 17 divisions, individually enable/disable; ALL are disabled by default, and the user enables some in the Agency settings tab). In the parent session, call `list_experts()` to see enabled division names and counts, then call `list_experts(division)` to browse enabled experts and find an exact slug before using `summon_expert(expert, task)` or `summon_experts` for a small parallel team (at most 8; partial results if some fail). A disabled expert cannot be summoned.";
++			return "## Agency expert mode\nThe parent session has a marketing expert roster from The Agency. Marketing experts are enabled by default; the user can disable individual experts in the Agency settings tab. Other divisions are not loaded. In the parent session, call `list_experts()` to see enabled division names and counts, then call `list_experts(division)` to browse enabled experts and find an exact slug before using `summon_expert(expert, task)` or `summon_experts` for a small parallel team (at most 8; partial results if some fail). A disabled expert cannot be summoned.";
+ 		}
+ 	});
+ }

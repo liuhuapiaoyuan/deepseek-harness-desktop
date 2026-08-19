@@ -8,7 +8,7 @@
     - id: shuangyuan-market
       name: dsh-shuangyuan-market
       config:
-        cloudBaseUrl: !!js process.env.DSH_SHUANGYUAN_CLOUD_BASE_URL ?? ''
+        cloudBaseUrl: !!js process.env.DSH_SHUANGYUAN_CLOUD_BASE_URL ?? process.env.DSH_SHUANGYUAN_MARKET_API_BASE_URL ?? ''
     - id: desktop-terminal
       name: dsh-plugin-desktop/terminal
       disabled: !!js process.platform === 'linux'

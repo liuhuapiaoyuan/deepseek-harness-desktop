@@ -48,7 +48,7 @@ renderer 只通过普通 DSH route 或 RPC 接收标准化纯数据，不会获�
 
 Client 会贡献一个名为**插件市场**的 `settings.plugins.tab`，同时提供一个侧边栏按钮，用 shell overlay 打开同一套 Market 界面。设置页仍然是规范的管理入口；侧边栏只是便捷入口，不是第二份实现，也不是独立 workspace。只有任一 Market 界面真正挂载后才会开始目录请求，两处界面共用相同的 Host routes 与标准化数据合同。
 
-同一 Client 还会注册 `settings.onboarding` 登录门禁（`id: shuangyuan-account`）以及设置里的**用户**页。另一条 onboarding 注册会以更低 `priority` 占用官方 `deepseek-official` id，因此官方 DeepSeek API Key 引导不会出现；Models 设置页仍然保留。
+同一 Client 还会注册 `settings.onboarding` 登录门禁（`id: shuangyuan-account`）以及设置里的**用户**页。另一条 onboarding 注册会以更低 `priority` 占用官方 `deepseek-official` id，因此官方 DeepSeek API Key 引导不会出现。安装本插件后还会占用官方 Models 设置页和「打开配置文件」按钮，这两处不再出现。
 
 ## 云账号与默认模型
 

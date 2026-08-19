@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createQianchuanClient } from '../src/commerce/client.js'
 import { OFFICIAL_TOOLS } from '../src/commerce/catalog.js'
+import { emptyShopSettings, type QianchuanShopSettings } from '../src/commerce/shop-settings.js'
 import { ShopStore } from '../src/commerce/shops.js'
 
 const reportAd = OFFICIAL_TOOLS.find(tool => tool.name === 'qianchuan_report_ad_get_v1')
@@ -69,7 +70,8 @@ describe('qianchuan client', () => {
     vi.stubGlobal('fetch', fetchMock)
     const { dir, shops } = await tempStore('fallback-key')
     dirs.push(dir)
-    let value = {
+    let value: QianchuanShopSettings = {
+      ...emptyShopSettings(),
       currentShopId: 'shop-b',
       shops: [
         { id: 'shop-a', name: 'A', advertiserId: '1', bindingId: 'b1', awemeId: '' },
@@ -95,20 +97,6 @@ describe('qianchuan client', () => {
           error: '',
         },
       ],
-      apiKey: '',
-      draftApiKey: '',
-      draftLabel: '',
-      previewNonce: 0,
-      previewShops: [],
-      previewStatus: 'idle' as const,
-      previewError: '',
-      bindNonce: 0,
-      bindAdvertiserIds: [],
-      bindOverwrite: false,
-      bindStatus: 'idle' as const,
-      bindError: '',
-      removeBindingNonce: 0,
-      removeBindingId: '',
     }
     await shops.attachSettings({
       get: () => value,

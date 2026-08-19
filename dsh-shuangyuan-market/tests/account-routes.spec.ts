@@ -47,7 +47,7 @@ async function startAccountServer(options: {
   const account = new MarketAccountService({
     cloudBaseUrl: options.cloudBaseUrl ?? '',
     scope,
-    settings: { mutate: async () => {}, update: async () => {} },
+    settings: { mutate: async () => {}, update: async () => {}, replace: async () => {} },
     ...(options.http === undefined ? {} : { http: options.http }),
   })
   const server = createServer((req, res) => {

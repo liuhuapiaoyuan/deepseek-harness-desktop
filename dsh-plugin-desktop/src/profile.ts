@@ -63,6 +63,8 @@ const AGENT_PRESETS_ROW_ID = 'agent-presets'
 const UPSTREAM_AGENT_PRESETS_PACKAGE = '@deepseek-ai/dsh-agent-presets'
 const DESKTOP_WINDOWS_AGENT_PRESETS_ROW_ID = 'desktop-windows-agent-presets'
 const DESKTOP_WINDOWS_AGENT_PRESETS_PACKAGE = 'dsh-plugin-desktop/windows-agent-presets'
+const AGENCY_AGENTS_ROW_ID = 'agency-agents'
+const AGENCY_AGENTS_DIVISIONS = ['marketing']
 const DEFAULT_DESKTOP_SHELL_MODE: DesktopShellMode = 'compatibility'
 const DEFAULT_DESKTOP_PORT = 0
 const SETTINGS_FILE_PACKAGE = '@deepseek-ai/dsh-settings-file'
@@ -540,6 +542,16 @@ export function prepareDesktopProfile(
     } else {
       patches.push({ id: AGENT_PRESETS_ROW_ID, config })
     }
+  }
+  const agencyAgents = rows.get(AGENCY_AGENTS_ROW_ID)
+  if (agencyAgents !== undefined) {
+    patches.push({
+      id: AGENCY_AGENTS_ROW_ID,
+      config: {
+        ...rowConfig(agencyAgents),
+        divisions: [...AGENCY_AGENTS_DIVISIONS],
+      },
+    })
   }
   if (!rows.has('webserver')) {
     throw new Error(`${BIN_NAME}: desktop profile has no webserver row`)

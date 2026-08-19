@@ -7,6 +7,7 @@ import type { MarketLocaleKey } from './locales.js'
 import { AccountOnboarding } from './AccountOnboarding.js'
 import { AccountSettingsSection } from './AccountSettingsSection.js'
 import { DeepSeekOnboardingSuppressor } from './DeepSeekOnboardingSuppressor.js'
+import { SlotSuppressor } from './SlotSuppressor.js'
 import { createAccountViewStore } from './account-store.js'
 import { MarketLauncher } from './MarketLauncher.js'
 import { MarketOverlay } from './MarketOverlay.js'
@@ -59,7 +60,7 @@ export function apply(ctx: ClientContext): void {
     id: 'shuangyuan-account',
     order: -50,
     locale: NS,
-    inject: () => ({ store: accountView }),
+    store: accountView,
   }, AccountOnboarding))
   ctx.slots.inject('settings.onboarding', () => ctx.slots.register({
     name: 'settings.onboarding',
@@ -73,6 +74,18 @@ export function apply(ctx: ClientContext): void {
     order: 5,
     label: () => ctx.locale.bind(NS)('accountNav'),
     locale: NS,
-    inject: () => ({ store: accountView }),
+    store: accountView,
   }, AccountSettingsSection))
+  ctx.slots.inject('settings.section', () => ctx.slots.register({
+    name: 'settings.section',
+    id: 'models',
+    order: 10,
+    priority: -1,
+  }, SlotSuppressor))
+  ctx.slots.inject('settings.action', () => ctx.slots.register({
+    name: 'settings.action',
+    id: 'open-document',
+    order: 0,
+    priority: -1,
+  }, SlotSuppressor))
 }

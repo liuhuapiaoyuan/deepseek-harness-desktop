@@ -5,16 +5,18 @@ import { BindGuide } from './BindGuide.js'
 import { BindWizard, type BindWizardStep } from './BindWizard.js'
 import {
   emptyQianchuanShopsView,
+  isQianchuanCatalogEmpty,
   type QianchuanShopScope,
   type QianchuanShopsView,
 } from './qianchuan-shops.js'
 
 export interface QianchuanShopsSectionInjected {
   scope: QianchuanShopScope
-  requestPreview: (apiKey: string) => Promise<void>
+  requestPreview: (apiKey: string, label?: string) => Promise<void>
   confirmBind: (advertiserIds: readonly string[], overwrite: boolean) => Promise<void>
   selectShop: (id: string) => Promise<void>
   unbindShop: (id: string) => Promise<void>
+  unbindBinding: (id: string) => Promise<void>
   openOfficialAuth: () => void
 }
 
@@ -30,9 +32,10 @@ export interface QianchuanShopsListProps {
   onAdd: () => void
   onSelect: (id: string) => void
   onUnbind: (id: string) => void
+  onRemoveBinding: (id: string) => void
 }
 
-/** Bound-shop roster modeled on the code-study shops page. */
+/** Bound MCP grants and shop roster modeled on the code-study shops page. */
 export function QianchuanShopsList({
   t,
   view,
@@ -40,6 +43,7 @@ export function QianchuanShopsList({
   onAdd,
   onSelect,
   onUnbind,
+  onRemoveBinding,
 }: QianchuanShopsListProps) {
   const canEdit = view.status === 'ready' && view.writable && !busy
   return (
@@ -53,47 +57,78 @@ export function QianchuanShopsList({
           {t('shopsAdd')}
         </button>
       </header>
-      <ul className="qunxingShopList">
-        {view.shops.map(shop => {
-          const current = shop.id === view.currentShopId
-          return (
-            <li
-              key={shop.id}
-              className="qunxingShopCard"
-              data-current={current ? 'true' : 'false'}
-            >
+      {view.bindings.length > 0 ? (
+        <h3 className="qunxingShopStepTitle">{t('shopsBindingsTitle')}</h3>
+      ) : null}
+      {view.bindings.length > 0 ? (
+        <ul className="qunxingShopBindings">
+          {view.bindings.map(binding => (
+            <li key={binding.id} className="qunxingShopBinding">
               <div className="qunxingShopCardBody">
-                <span className="qunxingShopName">{shop.name}</span>
+                <span className="qunxingShopName">{binding.label}</span>
                 <span className="qunxingShopMeta">
-                  {t('shopsAdvertiserLabel')}
-                  {shop.advertiserId}
-                  {shop.awemeId ? ` · ${t('shopsAwemeLabel')} ${shop.awemeId}` : ''}
+                  {t('shopsBindingKey')}
+                  {binding.apiKeyMasked}
                 </span>
-                {current ? <span className="qunxingShopBadge">{t('shopsCurrent')}</span> : null}
               </div>
-              <div className="qunxingShopCardActions">
-                <button
-                  type="button"
-                  className="qunxingShopAction"
-                  disabled={!canEdit || current}
-                  onClick={() => { onSelect(shop.id) }}
-                >
-                  {t('shopsSelect')}
-                </button>
-                <button
-                  type="button"
-                  className="qunxingShopAction"
-                  data-kind="danger"
-                  disabled={!canEdit}
-                  onClick={() => { onUnbind(shop.id) }}
-                >
-                  {t('shopsUnbind')}
-                </button>
-              </div>
+              <button
+                type="button"
+                className="qunxingShopAction"
+                data-kind="danger"
+                disabled={!canEdit}
+                onClick={() => { onRemoveBinding(binding.id) }}
+              >
+                {t('shopsRemoveBinding')}
+              </button>
             </li>
-          )
-        })}
-      </ul>
+          ))}
+        </ul>
+      ) : null}
+      {view.shops.length > 0 ? (
+        <ul className="qunxingShopList">
+          {view.shops.map(shop => {
+            const current = shop.id === view.currentShopId
+            const binding = view.bindings.find(item => item.id === shop.bindingId)
+            return (
+              <li
+                key={shop.id}
+                className="qunxingShopCard"
+                data-current={current ? 'true' : 'false'}
+              >
+                <div className="qunxingShopCardBody">
+                  <span className="qunxingShopName">{shop.name}</span>
+                  <span className="qunxingShopMeta">
+                    {t('shopsAdvertiserLabel')}
+                    {shop.advertiserId}
+                    {shop.awemeId ? ` · ${t('shopsAwemeLabel')} ${shop.awemeId}` : ''}
+                    {binding ? ` · ${t('shopsBinding')} ${binding.label}` : ''}
+                  </span>
+                  {current ? <span className="qunxingShopBadge">{t('shopsCurrent')}</span> : null}
+                </div>
+                <div className="qunxingShopCardActions">
+                  <button
+                    type="button"
+                    className="qunxingShopAction"
+                    disabled={!canEdit || current}
+                    onClick={() => { onSelect(shop.id) }}
+                  >
+                    {t('shopsSelect')}
+                  </button>
+                  <button
+                    type="button"
+                    className="qunxingShopAction"
+                    data-kind="danger"
+                    disabled={!canEdit}
+                    onClick={() => { onUnbind(shop.id) }}
+                  >
+                    {t('shopsUnbind')}
+                  </button>
+                </div>
+              </li>
+            )
+          })}
+        </ul>
+      ) : null}
     </section>
   )
 }
@@ -106,6 +141,7 @@ export function QianchuanShopsSection({
   confirmBind,
   selectShop,
   unbindShop,
+  unbindBinding,
   openOfficialAuth,
 }: QianchuanShopsSectionProps) {
   const translate = t ?? ((key: string) => key)
@@ -115,9 +151,11 @@ export function QianchuanShopsSection({
   const [wizardOpen, setWizardOpen] = useState(false)
   const [step, setStep] = useState<BindWizardStep>('key')
   const [apiKey, setApiKey] = useState('')
+  const [label, setLabel] = useState('')
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [overwrite, setOverwrite] = useState(false)
   const [pendingNonce, setPendingNonce] = useState<number | null>(null)
+  const [pendingBindNonce, setPendingBindNonce] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -144,6 +182,17 @@ export function QianchuanShopsSection({
     }
   }, [pendingNonce, translate, view.previewNonce, view.previewShops, view.previewStatus])
 
+  useEffect(() => {
+    if (pendingBindNonce === null || view.bindNonce !== pendingBindNonce) return
+    if (view.bindStatus === 'ready') {
+      closeWizard()
+    } else if (view.bindStatus === 'error') {
+      setError(translate('shopsBindError'))
+      setBusy(false)
+      setPendingBindNonce(null)
+    }
+  }, [pendingBindNonce, translate, view.bindError, view.bindNonce, view.bindStatus])
+
   const run = async (operation: () => Promise<void>): Promise<void> => {
     setBusy(true)
     setError(null)
@@ -160,9 +209,11 @@ export function QianchuanShopsSection({
     setWizardOpen(false)
     setStep('key')
     setApiKey('')
+    setLabel('')
     setPicked(new Set())
     setOverwrite(false)
     setPendingNonce(null)
+    setPendingBindNonce(null)
     setError(null)
     setBusy(false)
   }
@@ -171,13 +222,15 @@ export function QianchuanShopsSection({
     setWizardOpen(true)
     setStep('key')
     setApiKey('')
+    setLabel('')
     setPicked(new Set())
     setOverwrite(false)
     setPendingNonce(null)
+    setPendingBindNonce(null)
     setError(null)
   }
 
-  const empty = view.shops.length === 0
+  const empty = isQianchuanCatalogEmpty(view)
   if (view.status === 'loading') {
     return (
       <section className="qunxingShopSection">
@@ -199,6 +252,7 @@ export function QianchuanShopsSection({
         title={empty ? translate('shopsBindFirst') : translate('shopsAdd')}
         step={step}
         apiKey={apiKey}
+        label={label}
         previewShops={view.previewShops}
         picked={picked}
         overwrite={overwrite}
@@ -206,13 +260,14 @@ export function QianchuanShopsSection({
         busy={busy}
         error={error}
         onApiKey={setApiKey}
+        onLabel={setLabel}
         onOpenAuth={() => { openOfficialAuth?.() }}
         onValidate={() => {
           if (requestPreview === undefined) return
           setPendingNonce(view.previewNonce + 1)
           setBusy(true)
           setError(null)
-          void requestPreview(apiKey).catch(() => {
+          void requestPreview(apiKey, label).catch(() => {
             setError(translate('shopsBindError'))
             setBusy(false)
             setPendingNonce(null)
@@ -232,9 +287,13 @@ export function QianchuanShopsSection({
         onOverwrite={setOverwrite}
         onConfirm={() => {
           if (confirmBind === undefined) return
-          void run(async () => {
-            await confirmBind([...picked], overwrite)
-            closeWizard()
+          setPendingBindNonce(view.bindNonce + 1)
+          setBusy(true)
+          setError(null)
+          void confirmBind([...picked], overwrite).catch(() => {
+            setError(translate('shopsBindError'))
+            setBusy(false)
+            setPendingBindNonce(null)
           })
         }}
         onClose={closeWizard}
@@ -266,6 +325,10 @@ export function QianchuanShopsSection({
       onUnbind={id => {
         if (unbindShop === undefined) return
         void run(async () => unbindShop(id))
+      }}
+      onRemoveBinding={id => {
+        if (unbindBinding === undefined) return
+        void run(async () => unbindBinding(id))
       }}
     />
   )

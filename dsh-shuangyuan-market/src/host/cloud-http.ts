@@ -1,3 +1,5 @@
+import { resolveDevCatalogOrigin } from '../catalog/dev-catalog.js'
+
 export class CloudAccountError extends Error {
   constructor(
     readonly code: 'not-configured' | 'unauthorized' | 'unavailable' | 'invalid-response',
@@ -32,7 +34,9 @@ export function normalizeCloudBaseUrl(value: string): string {
 export function resolveCloudBaseUrl(configured: string): string {
   const fromConfig = normalizeCloudBaseUrl(configured)
   if (fromConfig.length > 0) return fromConfig
-  return normalizeCloudBaseUrl(process.env.DSH_SHUANGYUAN_CLOUD_BASE_URL ?? '')
+  const fromCloudEnv = normalizeCloudBaseUrl(process.env.DSH_SHUANGYUAN_CLOUD_BASE_URL ?? '')
+  if (fromCloudEnv.length > 0) return fromCloudEnv
+  return normalizeCloudBaseUrl(resolveDevCatalogOrigin() ?? '')
 }
 
 export function cloudOriginUrl(baseUrl: string): URL {

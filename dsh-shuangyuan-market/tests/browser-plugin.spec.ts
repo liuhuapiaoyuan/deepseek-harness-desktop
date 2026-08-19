@@ -7,6 +7,8 @@ import { DeepSeekOnboardingSuppressor } from '../src/client/DeepSeekOnboardingSu
 import { MarketLauncher } from '../src/client/MarketLauncher.js'
 import { MarketOverlay } from '../src/client/MarketOverlay.js'
 import { MarketSettingsTab } from '../src/client/MarketSettingsTab.js'
+import { SlotSuppressor } from '../src/client/SlotSuppressor.js'
+import { SETTINGS_MODELS_NAV_ICON_PATH } from '../src/client/styles.js'
 import { en, zh } from '../src/client/locales.js'
 
 interface TestEntry {
@@ -125,13 +127,14 @@ describe('community market browser plugin', () => {
     expect(styles).toMatch(/\.dshMarketStatusModal\s*\{[^}]*width: min\(480px, calc\(100vw - 48px\)\)/su)
     expect(styles).toMatch(/\.dshMarketOverlayPanel\s*\{[^}]*width: min\(800px, 100%\);[^}]*height: min\(700px, 100%\)/su)
     expect(styles).toMatch(/@media \(max-width: 680px\)[\s\S]*\.dshMarketOverlayPanel\s*\{[^}]*width: 100%;[^}]*height: 100%/u)
+    expect(styles).toContain(`[role="dialog"][aria-modal="true"] nav button:has(svg path[d^="${SETTINGS_MODELS_NAV_ICON_PATH}"])`)
 
     b.dispose()
   })
 
   it('registers one shared Market surface in official settings and sidebar slots without fetching', () => {
     const b = bench()
-    for (const name of ['settings.plugins.tab', 'sidebar.footer.action', 'shell.overlay', 'settings.onboarding', 'settings.section']) b.declare(name)
+    for (const name of ['settings.plugins.tab', 'sidebar.footer.action', 'shell.overlay', 'settings.onboarding', 'settings.section', 'settings.action']) b.declare(name)
     const fetch = vi.spyOn(globalThis, 'fetch')
 
     b.apply()
@@ -142,24 +145,31 @@ describe('community market browser plugin', () => {
     const overlay = b.entries('shell.overlay')
     const onboarding = b.entries('settings.onboarding')
     const section = b.entries('settings.section')
+    const action = b.entries('settings.action')
     expect(settings).toHaveLength(1)
     expect(launcher).toHaveLength(1)
     expect(overlay).toHaveLength(1)
     expect(onboarding).toHaveLength(2)
-    expect(section).toHaveLength(1)
+    expect(section).toHaveLength(2)
+    expect(action).toHaveLength(1)
     expect(settings[0]?.component).toBe(MarketSettingsTab)
     expect(launcher[0]?.component).toBe(MarketLauncher)
     expect(overlay[0]?.component).toBe(MarketOverlay)
     expect(onboarding[0]?.component).toBe(AccountOnboarding)
     expect(onboarding[1]?.component).toBe(DeepSeekOnboardingSuppressor)
     expect(section[0]?.component).toBe(AccountSettingsSection)
+    expect(section[1]?.component).toBe(SlotSuppressor)
+    expect(action[0]?.component).toBe(SlotSuppressor)
     expect(settings[0]?.options).toMatchObject({ id: 'shuangyuan-market', order: 20 })
     expect(launcher[0]?.options).toMatchObject({ id: 'shuangyuan-market', order: 10 })
     expect(overlay[0]?.options).toMatchObject({ id: 'shuangyuan-market', order: 10 })
     expect(onboarding[0]?.options).toMatchObject({ id: 'shuangyuan-account', order: -50 })
     expect(onboarding[1]?.options).toMatchObject({ id: 'deepseek-official', order: 0, priority: -1 })
     expect(section[0]?.options).toMatchObject({ id: 'shuangyuan-account', order: 5 })
+    expect(section[1]?.options).toMatchObject({ id: 'models', order: 10, priority: -1 })
+    expect(action[0]?.options).toMatchObject({ id: 'open-document', order: 0, priority: -1 })
     expect(launcher[0]?.options.store).toBe(overlay[0]?.options.store)
+    expect(onboarding[0]?.options.store).toBe(section[0]?.options.store)
     expect(settings[0]?.locale).toBe(NS)
     expect(launcher[0]?.locale).toBe(NS)
     expect(overlay[0]?.locale).toBe(NS)
@@ -182,13 +192,14 @@ describe('community market browser plugin', () => {
     expect(b.entries('shell.overlay')).toHaveLength(0)
     expect(b.entries('settings.onboarding')).toHaveLength(0)
     expect(b.entries('settings.section')).toHaveLength(0)
+    expect(b.entries('settings.action')).toHaveLength(0)
     expect(document.querySelector('style[data-plugin="dsh-shuangyuan-market/styles"]')).toBeNull()
   })
 
   it('follows late declaration and declaration reload for all market entries', () => {
     const b = bench()
     b.apply()
-    const names = ['settings.plugins.tab', 'sidebar.footer.action', 'shell.overlay', 'settings.onboarding', 'settings.section'] as const
+    const names = ['settings.plugins.tab', 'sidebar.footer.action', 'shell.overlay', 'settings.onboarding', 'settings.section', 'settings.action'] as const
     for (const name of names) expect(b.entries(name)).toHaveLength(0)
 
     const stops = names.map(name => b.declare(name))
@@ -203,6 +214,8 @@ describe('community market browser plugin', () => {
     expect(b.entries('settings.onboarding')[0]?.component).toBe(AccountOnboarding)
     expect(b.entries('settings.onboarding')[1]?.component).toBe(DeepSeekOnboardingSuppressor)
     expect(b.entries('settings.section')[0]?.component).toBe(AccountSettingsSection)
+    expect(b.entries('settings.section')[1]?.component).toBe(SlotSuppressor)
+    expect(b.entries('settings.action')[0]?.component).toBe(SlotSuppressor)
 
     b.dispose()
     for (const name of names) expect(b.entries(name)).toHaveLength(0)

@@ -66,6 +66,7 @@ describe('qunxing Qianchuan shops bind UI', () => {
       title: zh.shopsBindFirst,
       step: 'key',
       apiKey: 'test',
+      label: '',
       previewShops: [],
       picked: new Set(),
       overwrite: false,
@@ -73,6 +74,7 @@ describe('qunxing Qianchuan shops bind UI', () => {
       busy: false,
       error: null,
       onApiKey: vi.fn(),
+      onLabel: vi.fn(),
       onOpenAuth,
       onValidate,
       onBack: vi.fn(),
@@ -97,14 +99,23 @@ describe('qunxing Qianchuan shops bind UI', () => {
         writable: true,
         currentShopId: 'shop-1',
         shops: [
-          { id: 'shop-1', name: 'A', advertiserId: '1' },
-          { id: 'shop-2', name: 'B', advertiserId: '2' },
+          { id: 'shop-1', name: 'A', advertiserId: '1', bindingId: 'b1', awemeId: '' },
+          { id: 'shop-2', name: 'B', advertiserId: '2', bindingId: 'b1', awemeId: '' },
         ],
+        bindings: [{
+          id: 'b1',
+          label: 'MCP 1',
+          apiKeyMasked: 'acce…-one',
+          status: 'ok',
+          lastValidatedAt: '',
+          error: '',
+        }],
       },
       busy: false,
       onAdd: vi.fn(),
       onSelect,
       onUnbind,
+      onRemoveBinding: vi.fn(),
     })
     const list = byClass(tree, 'qunxingShopList')
     const cards = childrenOf(list as { props: { children: unknown } }) as ShopCard[]
@@ -114,5 +125,39 @@ describe('qunxing Qianchuan shops bind UI', () => {
     expect(onSelect).toHaveBeenCalledWith('shop-2')
     actions?.[1]?.props.onClick()
     expect(onUnbind).toHaveBeenCalledWith('shop-2')
+  })
+
+  it('lists MCP bindings and lets the user remove a whole grant', () => {
+    const onRemoveBinding = vi.fn()
+    const tree = QianchuanShopsList({
+      t,
+      view: {
+        ...emptyQianchuanShopsView('ready'),
+        writable: true,
+        currentShopId: 'shop-1',
+        shops: [
+          { id: 'shop-1', name: 'A', advertiserId: '1', bindingId: 'b1', awemeId: '' },
+        ],
+        bindings: [{
+          id: 'b1',
+          label: '投放账号 A',
+          apiKeyMasked: 'acce…-one',
+          status: 'ok',
+          lastValidatedAt: '',
+          error: '',
+        }],
+      },
+      busy: false,
+      onAdd: vi.fn(),
+      onSelect: vi.fn(),
+      onUnbind: vi.fn(),
+      onRemoveBinding,
+    })
+    const list = byClass(tree, 'qunxingShopBindings')
+    const rows = childrenOf(list as { props: { children: unknown } }) as Array<{
+      props: { children: [unknown, { props: { onClick: () => void } }] }
+    }>
+    rows[0]?.props.children[1].props.onClick()
+    expect(onRemoveBinding).toHaveBeenCalledWith('b1')
   })
 })

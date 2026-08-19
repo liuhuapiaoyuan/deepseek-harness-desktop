@@ -9,9 +9,8 @@
 本插件贡献：
 
 - CSS token 覆盖（青色主色，对齐 QX 标志）
-- 只读的 `sidebar.footer.action` 产品标记
 - 点击穿透的 `shell.overlay` presenter，发布随语言变化的品牌文案
-- 通过文档化的 renderer 接缝（`[data-slot="sidebar"]`、`[data-phase="hero"]`）和官方 wordmark / 鲸鱼 SVG viewBox，覆盖左上角 deepseek HARNESS 与欢迎页标题
+- 通过文档化的 renderer 接缝（`[data-slot="sidebar"]`、`[data-phase="hero"]`）和官方 wordmark / 鲸鱼 SVG viewBox，覆盖左上角 deepseek HARNESS 与欢迎页标题，并把 QX 标志放在侧栏标题旁边
 
 按普通 profile 插件安装：
 

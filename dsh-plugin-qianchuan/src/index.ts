@@ -117,7 +117,8 @@ function applySelectedKey(runtime: QianchuanRuntime, section: QianchuanShopSetti
   const binding = shop === undefined
     ? undefined
     : section.bindings.find(item => item.id === shop.bindingId)
-  if (binding !== undefined && binding.apiKey.length > 0) runtime.setApiKey(binding.apiKey)
+  const selected = binding ?? section.bindings[0]
+  if (selected !== undefined && selected.apiKey.length > 0) runtime.setApiKey(selected.apiKey)
 }
 
 async function runPreview(

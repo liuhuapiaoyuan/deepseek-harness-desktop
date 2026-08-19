@@ -5,7 +5,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
 import type { QunxingLocaleKey } from './locales.js'
-import { BrandMark } from './BrandMark.js'
+import { AboutSection } from './AboutSection.js'
 import { BrandPresenter } from './BrandPresenter.js'
 import { HeroShortcuts } from './HeroShortcuts.js'
 import { QianchuanShopsSection } from './QianchuanShopsSection.js'
@@ -15,9 +15,10 @@ import { openQianchuanOfficialAuth } from './open-official-auth.js'
 import {
   EMPTY_QIANCHUAN_SHOP_SETTINGS,
   QIANCHUAN_SETTINGS_NAMESPACE,
-  bindShopsFromPreview,
   decodeQianchuanShopSettings,
+  planBindWrites,
   planPreviewWrites,
+  planRemoveBindingWrites,
   planShopWrites,
   selectShopSettings,
   shopScopeFromHost,
@@ -39,20 +40,16 @@ export const NS = 'qunxing'
  * Register Qunxing skin styles and additive slot occupants.
  * Official sidebar/conversation occupants stay in place; their hardcoded
  * DeepSeek chrome is covered through documented `data-slot` / `data-phase`
- * seams rather than by shadowing those single seats. Hero prompt chips take
- * the additive `conversation.input.dock` list and hide after the first turn.
- * Qianchuan shop binding uses the official `settings.section` seat.
+ * seams rather than by shadowing those single seats. The product mark sits
+ * beside the sidebar title through the official wordmark button seam.
+ * Hero prompt chips take the additive `conversation.input.dock` list and
+ * hide after the first turn. Qianchuan shop binding uses the official
+ * `settings.section` seat. The Qunxing Agent about page is a second
+ * `settings.section`; Codex UI's About copy is rebranded through the skin overlay.
  */
 export function apply(ctx: ClientContext): void {
   ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'qunxing: dictionaries')
   ctx.effect(() => installQunxingStyles(), 'qunxing: styles')
-  ctx.slots.inject('sidebar.footer.action', () => ctx.slots.register({
-    name: 'sidebar.footer.action',
-    id: 'qunxing',
-    order: 0,
-    label: () => ctx.locale.bind(NS)('productName'),
-    locale: NS,
-  }, BrandMark))
   ctx.slots.inject('shell.overlay', () => ctx.slots.register({
     name: 'shell.overlay',
     id: 'qunxing',
@@ -73,6 +70,13 @@ export function apply(ctx: ClientContext): void {
     locale: NS,
     inject: qianchuanShopsInjected(ctx),
   }, QianchuanShopsSection))
+  ctx.slots.inject('settings.section', () => ctx.slots.register({
+    name: 'settings.section',
+    id: 'qunxing-about',
+    order: 90,
+    label: () => ctx.locale.bind(NS)('agentAboutNav'),
+    locale: NS,
+  }, AboutSection))
 }
 
 function qianchuanShopsInjected(ctx: ClientContext): () => QianchuanShopsSectionInjected {
@@ -83,18 +87,14 @@ function qianchuanShopsInjected(ctx: ClientContext): () => QianchuanShopsSection
   const scope = shopScopeFromHost(host)
   return () => ({
     scope,
-    requestPreview: rawKey => commitWrites(host, current => planPreviewWrites(current, rawKey)),
-    confirmBind: (advertiserIds, overwrite) => commitShopChange(
+    requestPreview: (rawKey, label) => commitWrites(host, current => planPreviewWrites(current, rawKey, label)),
+    confirmBind: (advertiserIds, overwrite) => commitWrites(
       host,
-      current => bindShopsFromPreview(
-        current,
-        current.previewShops,
-        advertiserIds,
-        overwrite ? 'overwrite' : 'skip',
-      ),
+      current => planBindWrites(current, advertiserIds, overwrite),
     ),
     selectShop: id => commitShopChange(host, current => selectShopSettings(current, id)),
     unbindShop: id => commitShopChange(host, current => unbindShopSettings(current, id)),
+    unbindBinding: id => commitWrites(host, current => planRemoveBindingWrites(current, id)),
     openOfficialAuth: openQianchuanOfficialAuth,
   })
 }

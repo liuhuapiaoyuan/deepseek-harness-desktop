@@ -1,6 +1,18 @@
 const STYLE_ID = 'dsh-shuangyuan-market/styles'
 
+/**
+ * Distinctive path prefix of official `IconDataOutline16`. The settings shell
+ * paints that glyph only on the Models nav cell; hashed CSS-module class
+ * names are not a stable seam, and the shell projects every `settings.section`
+ * row into the rail (not just the shadowing winner).
+ */
+export const SETTINGS_MODELS_NAV_ICON_PATH = 'M12.0997 8.54554'
+
 const css = `
+[role="dialog"][aria-modal="true"] nav button:has(svg path[d^="${SETTINGS_MODELS_NAV_ICON_PATH}"]) {
+  display: none !important;
+}
+
 .dshMarketRoot {
   position: relative;
   display: flex;
@@ -779,35 +791,35 @@ const css = `
 }
 
 .dshAccountOnboarding {
-  position: fixed;
-  inset: 0;
-  z-index: 1100;
-  display: grid;
-  place-items: center;
+  width: min(420px, 100%);
+  padding: 0;
 }
 
-.dshAccountOnboardingMask {
-  position: absolute;
-  inset: 0;
-  background: var(--dsw-alias-bg-mask-1);
-  backdrop-filter: var(--dsw-mask-blur);
+.dshAccountOnboardingContent {
+  display: flex;
+  flex-direction: column;
+  padding: 28px;
+  box-sizing: border-box;
 }
 
-.dshAccountOnboardingPanel {
-  position: relative;
-  z-index: 1;
-  width: min(420px, calc(100vw - 48px));
-  border-radius: 16px;
-  padding: 20px;
-  background: var(--dsw-alias-bg-layer-3);
-  box-shadow: var(--dsw-shadow-lv3);
+.dshAccountOnboardingTitle {
+  margin: 0;
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 500;
+  color: var(--dsw-alias-label-primary);
+}
+
+.dshAccountOnboardingBody {
+  margin-top: 20px;
+  min-width: 0;
 }
 
 .dshAccountSection,
 .dshAccountForm {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
   min-width: 0;
   color: var(--dsw-alias-label-primary);
 }
@@ -835,33 +847,15 @@ const css = `
   font-size: 13px;
 }
 
-.dshAccountField input {
-  min-height: 32px;
-  border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: 8px;
-  padding: 6px 10px;
-  background: var(--dsw-alias-bg-layer-1);
-  color: inherit;
-}
-
 .dshAccountError {
   margin: 0;
   color: var(--dsw-alias-state-error-primary);
   font-size: 13px;
 }
 
-.dshAccountSubmit {
-  align-self: flex-start;
-  min-height: 32px;
-  border: 0;
-  border-radius: 8px;
-  padding: 0 12px;
-  background: var(--dsw-alias-state-business-primary);
-  color: var(--dsw-alias-bg-layer-3);
-}
-
-.dshAccountSubmit:disabled {
-  opacity: 0.55;
+.dshAccountActions {
+  display: flex;
+  justify-content: flex-end;
 }
 
 .dshAccountProfile {

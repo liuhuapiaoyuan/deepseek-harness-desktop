@@ -1,51 +1,57 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import { Modal } from '@deepseek-ai/dsh-client-ui-primitives'
+import type { PropsLocale, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots'
 import { loginAccount, readAccountSession } from './api.js'
 import { accountErrorCopy } from './account-errors.js'
 import { AccountLoginForm } from './AccountLoginForm.js'
-import { viewFromSession, type AccountViewStore } from './account-store.js'
+import { viewFromSession, type createAccountViewStore } from './account-store.js'
 import type { MarketLocaleKey } from './locales.js'
 
-export interface AccountOnboardingInjected {
-  store: AccountViewStore
-}
+const ignoreImplicitDismiss = (): void => {}
 
 export type AccountOnboardingProps =
   PropsRuntime<'settings.onboarding'>
+  & PropsStore<ReturnType<typeof createAccountViewStore>>
   & PropsLocale<'shuangyuan-market'>
-  & InjectFace<AccountOnboardingInjected>
 
-export function AccountOnboarding({ complete, store, t }: AccountOnboardingProps): ReactNode {
-  const state = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot)
+export function AccountOnboarding({ complete, useStore, actions, t }: AccountOnboardingProps): ReactNode {
+  const status = useStore(state => state.status)
+  const configured = useStore(state => state.configured)
+  const error = useStore(state => state.error)
 
   useEffect(() => {
-    if (state.status !== 'loading') return
+    if (status !== 'loading') return
     const controller = new AbortController()
     void readAccountSession(controller.signal).then(
-      session => { store.set(viewFromSession(session)) },
-      error => {
+      session => { actions.replace(viewFromSession(session)) },
+      cause => {
         if (controller.signal.aborted) return
-        store.set({ status: 'signed-out', configured: true, error: accountErrorCopy(error, t) })
+        actions.replace({
+          status: 'signed-out',
+          configured: true,
+          error: accountErrorCopy(cause, t),
+          account: null,
+        })
       },
     )
     return () => { controller.abort() }
-  }, [state.status, store, t])
+  }, [actions, status, t])
 
   useEffect(() => {
-    if (state.status === 'signed-in') complete()
-  }, [complete, state.status])
+    if (status === 'signed-in') complete()
+  }, [complete, status])
 
-  if (state.status === 'loading' || state.status === 'signed-in') return null
+  if (status === 'loading' || status === 'signed-in') return null
 
   return (
     <AccountOnboardingDialog
       t={t}
-      configured={state.configured}
-      error={state.error}
+      configured={configured}
+      error={error}
       onLogin={async (username, password) => {
         const session = await loginAccount(username, password)
-        store.set(viewFromSession(session))
+        actions.replace(viewFromSession(session))
       }}
     />
   )
@@ -66,6 +72,7 @@ export function AccountOnboardingDialog({
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [formError, setFormError] = useState<string | null>(error)
+  const title = t('accountLoginTitle')
 
   useEffect(() => {
     setFormError(error)
@@ -80,36 +87,47 @@ export function AccountOnboardingDialog({
   }, [])
 
   return (
-    <div className="dshAccountOnboarding" role="dialog" aria-modal="true" aria-label={t('accountLoginTitle')}>
-      <div className="dshAccountOnboardingMask" />
-      <div className="dshAccountOnboardingPanel">
-        <AccountLoginForm
-          title={t('accountLoginTitle')}
-          intro={configured ? t('accountLoginIntro') : t('accountNotConfigured')}
-          usernameLabel={t('accountUsername')}
-          passwordLabel={t('accountPassword')}
-          submitLabel={t('accountLogin')}
-          submittingLabel={t('accountLoggingIn')}
-          username={username}
-          password={password}
-          error={formError}
-          busy={busy}
-          disabled={!configured}
-          onUsername={setUsername}
-          onPassword={setPassword}
-          onSubmit={() => {
-            setBusy(true)
-            setFormError(null)
-            void onLogin(username, password).then(
-              () => { setBusy(false) },
-              cause => {
-                setBusy(false)
-                setFormError(accountErrorCopy(cause, t))
-              },
-            )
-          }}
-        />
+    <Modal
+      open
+      title={title}
+      onClose={ignoreImplicitDismiss}
+      headless
+      className="dshAccountOnboarding"
+    >
+      <div className="dshAccountOnboardingContent">
+        <h2 className="dshAccountOnboardingTitle">{title}</h2>
+        <div className="dshAccountOnboardingBody">
+          {configured ? (
+            <AccountLoginForm
+              intro={t('accountLoginIntro')}
+              usernameLabel={t('accountUsername')}
+              passwordLabel={t('accountPassword')}
+              submitLabel={t('accountLogin')}
+              submittingLabel={t('accountLoggingIn')}
+              username={username}
+              password={password}
+              error={formError}
+              busy={busy}
+              autoFocus
+              onUsername={setUsername}
+              onPassword={setPassword}
+              onSubmit={() => {
+                setBusy(true)
+                setFormError(null)
+                void onLogin(username, password).then(
+                  () => { setBusy(false) },
+                  cause => {
+                    setBusy(false)
+                    setFormError(accountErrorCopy(cause, t))
+                  },
+                )
+              }}
+            />
+          ) : (
+            <p className="dshAccountIntro">{t('accountNotConfigured')}</p>
+          )}
+        </div>
       </div>
-    </div>
+    </Modal>
   )
 }

@@ -48,7 +48,7 @@ The renderer receives normalized plain data through an ordinary DSH route or RPC
 
 The Client contributes a `settings.plugins.tab` entry named **Plugin market** and a sidebar action that opens the same Market surface in a shell overlay. The settings entry remains the canonical management location; the sidebar is only a convenient launcher, not a second implementation or a separate workspace. Catalog requests begin only when either Market surface mounts, and both surfaces share the same Host routes and normalized data contract.
 
-The same Client also registers a `settings.onboarding` sign-in gate (`id: shuangyuan-account`) and a Settings **Account** section. A second onboarding registration reuses the official `deepseek-official` id at a lower `priority` so the upstream DeepSeek API-key prompt never appears; the Models settings page remains.
+The same Client also registers a `settings.onboarding` sign-in gate (`id: shuangyuan-account`) and a Settings **Account** section. A second onboarding registration reuses the official `deepseek-official` id at a lower `priority` so the upstream DeepSeek API-key prompt never appears. While this plugin is installed it also occupies the official Models settings cell and the Open configuration file header action, so those two surfaces stay hidden.
 
 ## Cloud account and default model
 

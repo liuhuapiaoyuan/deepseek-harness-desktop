@@ -20,7 +20,7 @@ export const QUNXING_X_PIVOT = { x: 30, y: 32 }
 export const QUNXING_DOT = { cx: 41.5, cy: 40.5, r: 4.2 }
 
 /**
- * Color Qunxing mark used as a CSS `background-image` over official fish chrome.
+ * Color Qunxing mark used as a CSS `background-image` over official wordmark and fish chrome.
  * @returns an SVG data URI.
  */
 export function qunxingMarkDataUri(): string {

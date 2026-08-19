@@ -55,6 +55,7 @@ function harness(options: {
   }
   const mutate = vi.fn(async (_ns: unknown, _ops: unknown) => {})
   const updateNs = vi.fn(async (_ns: unknown, _patch: unknown) => {})
+  const replaceNs = vi.fn(async (_ns: unknown, _section: unknown) => {})
   const credentials = {
     resolve: vi.fn(async (ref: string) => {
       if (ref === API_KEY_REF && options.apiKey) return { value: options.apiKey, source: 'file' }
@@ -76,11 +77,11 @@ function harness(options: {
         settingsDocument = section as MarketSettingsDocument
       },
     } as unknown as SettingsScope<MarketSettingsDocument>,
-    settings: { mutate, update: updateNs },
+    settings: { mutate, update: updateNs, replace: replaceNs },
     http,
   })
   service.bindCredentials(credentials as unknown as CredentialProvider)
-  return { service, settingsDocument: () => settingsDocument, mutate, updateNs, credentials, http }
+  return { service, settingsDocument: () => settingsDocument, mutate, updateNs, replaceNs, credentials, http }
 }
 
 describe('market account service', () => {
@@ -159,7 +160,7 @@ describe('market account service', () => {
     const http: CloudHttp = {
       request: vi.fn(async () => ({ status: 200, json: { ok: true } })),
     }
-    const { service, mutate, credentials, settingsDocument } = harness({
+    const { service, mutate, replaceNs, credentials, settingsDocument } = harness({
       http,
       apiKey: 'sk_existing',
       sessionToken: 'sess',
@@ -183,6 +184,7 @@ describe('market account service', () => {
       op: 'unset',
       path: ['providers', LLM_PROVIDER_ROUTE],
     }])
+    expect(replaceNs).toHaveBeenCalledWith(DEFAULT_MODEL_NAMESPACE, {})
     expect(settingsDocument().account).toBeUndefined()
   })
 

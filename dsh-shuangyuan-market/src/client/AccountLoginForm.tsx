@@ -1,7 +1,8 @@
 import type { FormEvent } from 'react'
+import { Button, Input } from '@deepseek-ai/dsh-client-ui-primitives'
 
 export interface AccountLoginFormProps {
-  title: string
+  title?: string
   intro: string
   usernameLabel: string
   passwordLabel: string
@@ -12,6 +13,7 @@ export interface AccountLoginFormProps {
   error: string | null
   busy: boolean
   disabled?: boolean
+  autoFocus?: boolean
   onUsername: (value: string) => void
   onPassword: (value: string) => void
   onSubmit: () => void
@@ -29,6 +31,7 @@ export function AccountLoginForm({
   error,
   busy,
   disabled = false,
+  autoFocus = false,
   onUsername,
   onPassword,
   onSubmit,
@@ -42,31 +45,40 @@ export function AccountLoginForm({
         onSubmit()
       }}
     >
-      <h2 className="dshAccountTitle">{title}</h2>
+      {title === undefined ? null : <h2 className="dshAccountTitle">{title}</h2>}
       <p className="dshAccountIntro">{intro}</p>
       <label className="dshAccountField">
         <span>{usernameLabel}</span>
-        <input
+        <Input
           autoComplete="username"
+          autoFocus={autoFocus}
           value={username}
           disabled={blocked}
-          onChange={event => { onUsername(event.target.value) }}
+          aria-label={usernameLabel}
+          onChange={event => { onUsername(event.currentTarget.value) }}
         />
       </label>
       <label className="dshAccountField">
         <span>{passwordLabel}</span>
-        <input
+        <Input
           type="password"
           autoComplete="current-password"
           value={password}
           disabled={blocked}
-          onChange={event => { onPassword(event.target.value) }}
+          aria-label={passwordLabel}
+          onChange={event => { onPassword(event.currentTarget.value) }}
         />
       </label>
       {error === null ? null : <p className="dshAccountError" role="alert">{error}</p>}
-      <button className="dshAccountSubmit" type="submit" disabled={blocked || username.trim().length === 0 || password.length === 0}>
-        {busy ? submittingLabel : submitLabel}
-      </button>
+      <div className="dshAccountActions">
+        <Button
+          type="submit"
+          variant="primary"
+          disabled={blocked || username.trim().length === 0 || password.length === 0}
+        >
+          {busy ? submittingLabel : submitLabel}
+        </Button>
+      </div>
     </form>
   )
 }

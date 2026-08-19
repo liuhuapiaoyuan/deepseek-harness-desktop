@@ -1,11 +1,17 @@
 // @vitest-environment jsdom
+import { useSyncExternalStore } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
 import { AccountOnboarding, AccountOnboardingDialog, type AccountOnboardingProps } from '../src/client/AccountOnboarding.js'
 import { AccountProfilePanel, AccountSettingsSection, type AccountSettingsSectionProps } from '../src/client/AccountSettingsSection.js'
 import { DeepSeekOnboardingSuppressor, type DeepSeekOnboardingSuppressorProps } from '../src/client/DeepSeekOnboardingSuppressor.js'
-import { createAccountViewStore, viewFromSession } from '../src/client/account-store.js'
+import { SlotSuppressor } from '../src/client/SlotSuppressor.js'
+import {
+  createAccountViewStore,
+  viewFromSession,
+  type AccountViewState,
+} from '../src/client/account-store.js'
 import { loginAccount, logoutAccount, readAccountSession } from '../src/client/api.js'
 import { en } from '../src/client/locales.js'
 
@@ -43,6 +49,16 @@ const account = {
   portalUrl: 'https://cloud.example/user',
 }
 
+function bindAccountStore(initial?: AccountViewState) {
+  const instance = createAccountViewStore().create()
+  if (initial !== undefined) instance.actions.replace(initial)
+  const useStore = <T,>(selector: (state: AccountViewState) => T): T => useSyncExternalStore(
+    instance.subscribe,
+    () => selector(instance.getSnapshot()),
+  )
+  return { instance, useStore, actions: instance.actions }
+}
+
 describe('account onboarding', () => {
   it('completes immediately when a session already exists', async () => {
     vi.mocked(readAccountSession).mockResolvedValue({
@@ -51,8 +67,8 @@ describe('account onboarding', () => {
       account,
     })
     const complete = vi.fn()
-    const store = createAccountViewStore()
-    const props = { complete, store, t } as unknown as AccountOnboardingProps
+    const { useStore, actions } = bindAccountStore()
+    const props = { complete, useStore, actions, t } as unknown as AccountOnboardingProps
     render(<AccountOnboarding {...props} />)
     await waitFor(() => expect(complete).toHaveBeenCalled())
     expect(screen.queryByRole('dialog')).toBeNull()
@@ -62,8 +78,8 @@ describe('account onboarding', () => {
     vi.mocked(readAccountSession).mockResolvedValue({ loggedIn: false, configured: true })
     vi.mocked(loginAccount).mockResolvedValue({ loggedIn: true, configured: true, account })
     const complete = vi.fn()
-    const store = createAccountViewStore()
-    const props = { complete, store, t } as unknown as AccountOnboardingProps
+    const { useStore, actions } = bindAccountStore()
+    const props = { complete, useStore, actions, t } as unknown as AccountOnboardingProps
     render(<AccountOnboarding {...props} />)
     expect(await screen.findByRole('dialog', { name: en.accountLoginTitle })).not.toBeNull()
     fireEvent.change(screen.getByLabelText(en.accountUsername), { target: { value: 'ada' } })
@@ -84,6 +100,18 @@ describe('account onboarding', () => {
     expect(screen.getByLabelText(en.accountUsername)).not.toBeNull()
     expect(screen.getByLabelText(en.accountPassword)).not.toBeNull()
   })
+
+  it('does not paint a disabled login form when the cloud URL is missing', () => {
+    render(<AccountOnboardingDialog
+      t={t}
+      configured={false}
+      error={null}
+      onLogin={async () => {}}
+    />)
+    expect(screen.getByRole('dialog', { name: en.accountLoginTitle })).not.toBeNull()
+    expect(screen.getByText(en.accountNotConfigured)).not.toBeNull()
+    expect(screen.queryByLabelText(en.accountUsername)).toBeNull()
+  })
 })
 
 describe('deepseek onboarding suppressor', () => {
@@ -96,12 +124,19 @@ describe('deepseek onboarding suppressor', () => {
   })
 })
 
+describe('settings slot suppressor', () => {
+  it('renders nothing so official models and open-document cells stay blank', () => {
+    const tree = render(<SlotSuppressor />)
+    expect(tree.container.textContent).toBe('')
+    expect(tree.container.firstChild).toBeNull()
+  })
+})
+
 describe('account settings section', () => {
   it('shows user, plan, and a sign-out action when signed in', async () => {
-    const store = createAccountViewStore()
-    store.set(viewFromSession({ loggedIn: true, configured: true, account }))
+    const { useStore, actions } = bindAccountStore(viewFromSession({ loggedIn: true, configured: true, account }))
     vi.mocked(logoutAccount).mockResolvedValue({ loggedIn: false, configured: true })
-    const props = { store, t } as unknown as AccountSettingsSectionProps
+    const props = { useStore, actions, t } as unknown as AccountSettingsSectionProps
     render(<AccountSettingsSection {...props} />)
     expect(screen.getByText('Ada')).not.toBeNull()
     expect(screen.getByText('Plus')).not.toBeNull()

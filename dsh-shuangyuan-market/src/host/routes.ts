@@ -96,7 +96,11 @@ const SETTINGS_SCHEMA = z.object({
     displayName: z.string().required(),
     installedAt: z.string().required(),
   })).default([]),
-  account: ACCOUNT_SCHEMA,
+  // Object schemas default to `{}`. Filling an absent account with that empty
+  // object then fails nested `.required()` fields and refuses the whole plugin
+  // tree. Keep the key optional, drop a corrupt leftover, and only persist a
+  // complete snapshot after sign-in.
+  account: ACCOUNT_SCHEMA.required(false).loose().default(undefined as never),
 }) as unknown as z<MarketSettingsDocument>
 
 const ROUTE_STATE = '/api/shuangyuan-market/state'

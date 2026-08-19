@@ -1,0 +1,49 @@
+diff --git a/dist/index.mjs b/dist/index.mjs
+index 623fe031ba52e9bf8024c510c7b6f1e7ba922976..3d0999f5d5205e5a90644ce104853c34495f565c 100644
+--- a/dist/index.mjs
++++ b/dist/index.mjs
+@@ -1,5 +1,6 @@
+ import { spawn } from "node:child_process";
+ import { readFile, writeFile } from "node:fs/promises";
++import { createRequire } from "node:module";
+ import { homedir } from "node:os";
+ import { resolve } from "node:path";
+ import { fileURLToPath } from "node:url";
+@@ -50,6 +51,7 @@ function managedDependency(id) {
+ //#region src/dependency-manager.ts
+ const PROFILE_PENDING_UPDATES_FILE = ".dsh-pending-updates.json";
+ const APPLY_PLUGIN_UPDATES_IPC = "apply-plugin-updates";
++const requireInstalledPackage = createRequire(import.meta.url);
+ function profileDirectory() {
+ 	if (process.env.DSH_PROFILE_DIR !== void 0) return process.env.DSH_PROFILE_DIR;
+ 	return resolve(homedir(), ".dsh", "profiles", "web");
+@@ -76,15 +78,26 @@ function pluginsToRemoveBeforeInstall(declared, installing) {
+ function resolveDshPluginTarget(installing, _declared = []) {
+ 	return installing;
+ }
+-async function installedPackageVersion(packageName) {
++async function readPackageVersion(manifestPath) {
+ 	try {
+-		const manifest = JSON.parse(await readFile(resolve(profileDirectory(), "node_modules", ...packageName.split("/"), "package.json"), "utf8"));
++		const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+ 		return typeof manifest.version === "string" ? manifest.version : void 0;
+ 	} catch (error) {
+-		if (error.code === "ENOENT") return void 0;
++		if (error.code === "ENOENT") return;
+ 		throw error;
+ 	}
+ }
++/** Profile node_modules first; Desktop composes pinned plugins from the app graph. */
++async function installedPackageVersion(packageName) {
++	for (const name of packageName === "dshmarket" ? ["dshmarket", "dsh-shuangyuan-market"] : [packageName]) {
++		const fromProfile = await readPackageVersion(resolve(profileDirectory(), "node_modules", ...name.split("/"), "package.json"));
++		if (fromProfile !== void 0) return fromProfile;
++		try {
++			const version = await readPackageVersion(requireInstalledPackage.resolve(`${name}/package.json`));
++			if (version !== void 0) return version;
++		} catch {}
++	}
++}
+ /** 以 node_modules 实际版本为准；套件嵌套安装没有写进顶层 dependencies，也算已安装。 */
+ function isManagedPackageInstalled(input) {
+ 	return input.installedVersion !== void 0 && input.installedVersion !== "";
