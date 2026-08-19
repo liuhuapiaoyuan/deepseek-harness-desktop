@@ -1,0 +1,521 @@
+import { qunxingMarkDataUri } from './mark.js'
+import {
+  OFFICIAL_FISH_VIEWBOX,
+  OFFICIAL_WORDMARK_VIEWBOX,
+} from './skin.js'
+import {
+  QUNXING_CHIP_LAVENDER,
+  QUNXING_CHIP_LAVENDER_INK,
+  QUNXING_CHIP_MINT,
+  QUNXING_CHIP_MINT_INK,
+  QUNXING_CHIP_PEACH,
+  QUNXING_CHIP_PEACH_INK,
+  QUNXING_CHIP_SKY,
+  QUNXING_CHIP_SKY_INK,
+  QUNXING_CYAN,
+  QUNXING_CYAN_DEEP,
+  QUNXING_NAVY,
+  OCEAN_ENGINE_INK,
+  OCEAN_ENGINE_RING,
+  OCEAN_ENGINE_WELL,
+} from './tokens.js'
+
+export const STYLE_PLUGIN = 'dsh-plugin-qunxing'
+
+const markImage = qunxingMarkDataUri()
+
+const css = `
+:root {
+  --qunxing-cyan: ${QUNXING_CYAN};
+  --qunxing-cyan-deep: ${QUNXING_CYAN_DEEP};
+  --qunxing-navy: ${QUNXING_NAVY};
+  --qunxing-wordmark: "群兴电商Agent";
+  --qunxing-headline: "群兴电商Agent";
+  --qunxing-badge: "电商版";
+  --qunxing-mark: "兴";
+  --qunxing-radius: 16px;
+  --qunxing-chip-peach: ${QUNXING_CHIP_PEACH};
+  --qunxing-chip-sky: ${QUNXING_CHIP_SKY};
+  --qunxing-chip-mint: ${QUNXING_CHIP_MINT};
+  --qunxing-chip-lavender: ${QUNXING_CHIP_LAVENDER};
+  --qunxing-chip-peach-ink: ${QUNXING_CHIP_PEACH_INK};
+  --qunxing-chip-sky-ink: ${QUNXING_CHIP_SKY_INK};
+  --qunxing-chip-mint-ink: ${QUNXING_CHIP_MINT_INK};
+  --qunxing-chip-lavender-ink: ${QUNXING_CHIP_LAVENDER_INK};
+  --qunxing-ocean-well: ${OCEAN_ENGINE_WELL};
+  --qunxing-ocean-ring: ${OCEAN_ENGINE_RING};
+  --qunxing-ocean-ink: ${OCEAN_ENGINE_INK};
+  --dsw-alias-state-business-primary: var(--qunxing-cyan);
+  --dsw-alias-state-business-secondary: var(--qunxing-cyan-deep);
+  --dsw-alias-state-business-tertiary: color-mix(in srgb, var(--qunxing-cyan) 16%, transparent);
+  --dsw-alias-button-info-fill: var(--qunxing-cyan);
+  --dsw-alias-button-info-hover: var(--qunxing-cyan-deep);
+}
+
+[data-slot="sidebar"] svg[viewBox="${OFFICIAL_WORDMARK_VIEWBOX}"] {
+  display: none !important;
+}
+
+[data-slot="sidebar"] button:has(> svg[viewBox="${OFFICIAL_WORDMARK_VIEWBOX}"])::after {
+  content: var(--qunxing-wordmark);
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  color: var(--dsw-alias-label-primary);
+}
+
+[data-slot="sidebar"] svg[viewBox="${OFFICIAL_FISH_VIEWBOX}"] {
+  display: none !important;
+}
+
+[data-slot="sidebar"] button:has(svg[viewBox="${OFFICIAL_FISH_VIEWBOX}"])::before {
+  content: "";
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  background: ${markImage} center / contain no-repeat;
+}
+
+[data-slot="sidebar"] button:has(svg[viewBox="${OFFICIAL_FISH_VIEWBOX}"]):hover::before {
+  background: none;
+}
+
+[data-phase="hero"] svg[viewBox="${OFFICIAL_FISH_VIEWBOX}"] {
+  display: none !important;
+}
+
+[data-phase="hero"] span:has(> svg[viewBox="${OFFICIAL_FISH_VIEWBOX}"]) {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--qunxing-radius);
+  background: ${markImage} center / contain no-repeat;
+}
+
+[data-phase="hero"] span:has(> svg[viewBox="${OFFICIAL_FISH_VIEWBOX}"])::after {
+  content: none;
+}
+
+[data-phase="hero"] span:has(> svg[viewBox="${OFFICIAL_FISH_VIEWBOX}"]) + span {
+  font-size: 0 !important;
+}
+
+[data-phase="hero"] span:has(> svg[viewBox="${OFFICIAL_FISH_VIEWBOX}"]) + span::after {
+  content: var(--qunxing-headline);
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 32px;
+  color: var(--dsw-alias-label-primary);
+}
+
+[data-phase="hero"] span:has(> svg[viewBox="${OFFICIAL_FISH_VIEWBOX}"]) + span + span {
+  font-size: 0 !important;
+}
+
+[data-phase="hero"] span:has(> svg[viewBox="${OFFICIAL_FISH_VIEWBOX}"]) + span + span::after {
+  content: var(--qunxing-badge);
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--qunxing-cyan-deep);
+}
+
+.qunxingBrandMark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  margin: 7px 6px 7px 2px;
+  padding: 0;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--qunxing-cyan) 14%, transparent);
+  user-select: none;
+}
+
+.qunxingBrandMark[data-wide="true"] {
+  width: 32px;
+  height: 32px;
+  margin: 5px 8px 5px 2px;
+  border-radius: 12px;
+}
+
+.qunxingBrandLogo {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+
+.qunxingBrandMark[data-wide="true"] .qunxingBrandLogo {
+  width: 24px;
+  height: 24px;
+}
+
+.qunxingBrandLogo-q,
+.qunxingBrandLogo-dot {
+  fill: var(--qunxing-cyan);
+}
+
+.qunxingBrandLogo-x {
+  fill: #fff;
+}
+
+.qunxingShortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 16px 2px;
+}
+
+.qunxingShortcut {
+  display: flex;
+  flex: 1 1 140px;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 188px;
+  margin: 0;
+  padding: 10px 16px 10px 10px;
+  border: none;
+  border-radius: 999px;
+  background: var(--qunxing-chip-sky);
+  color: var(--dsw-alias-label-primary);
+  text-align: left;
+  cursor: pointer;
+  appearance: none;
+  transition: transform 120ms ease, box-shadow 120ms ease, filter 120ms ease;
+}
+
+.qunxingShortcut[data-tone="products"] { background: var(--qunxing-chip-peach); }
+.qunxingShortcut[data-tone="orders"] { background: var(--qunxing-chip-sky); }
+.qunxingShortcut[data-tone="inventory"] { background: var(--qunxing-chip-mint); }
+.qunxingShortcut[data-tone="afterSales"] { background: var(--qunxing-chip-lavender); }
+
+.qunxingShortcut:hover {
+  transform: translateY(-1px);
+  filter: saturate(1.06);
+  box-shadow: 0 8px 18px color-mix(in srgb, var(--qunxing-navy) 10%, transparent);
+}
+
+.qunxingShortcutIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--dsw-alias-bg-base) 78%, transparent);
+}
+
+.qunxingShortcut[data-tone="products"] .qunxingShortcutGlyph { color: var(--qunxing-chip-peach-ink); }
+.qunxingShortcut[data-tone="orders"] .qunxingShortcutGlyph { color: var(--qunxing-chip-sky-ink); }
+.qunxingShortcut[data-tone="inventory"] .qunxingShortcutGlyph { color: var(--qunxing-chip-mint-ink); }
+.qunxingShortcut[data-tone="afterSales"] .qunxingShortcutGlyph { color: var(--qunxing-chip-lavender-ink); }
+
+.qunxingShortcutGlyph {
+  display: block;
+  width: 22px;
+  height: 22px;
+  fill: currentColor;
+}
+
+.qunxingShortcutGlyph-cut {
+  fill: none;
+  stroke: var(--dsw-alias-bg-base);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.qunxingShortcutCopy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.qunxingShortcutTitle {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 20px;
+  letter-spacing: 0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qunxingShortcutHint {
+  overflow: hidden;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qunxingShopSection,
+.qunxingShopGuide,
+.qunxingShopWizard {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-sizing: border-box;
+  max-width: 720px;
+  color: var(--dsw-alias-label-primary);
+}
+
+.qunxingShopHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.qunxingShopTitle {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.qunxingShopIntro,
+.qunxingShopStatus {
+  margin: 0;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.qunxingShopGuide {
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--qunxing-navy) 14%, transparent);
+  border-radius: var(--qunxing-radius);
+  background: var(--dsw-alias-bg-base);
+}
+
+.qunxingShopOcean {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  padding: 16px 20px;
+  background: var(--qunxing-ocean-well);
+  color: var(--qunxing-ocean-ink);
+  box-shadow: inset 0 0 0 1px var(--qunxing-ocean-ring);
+}
+
+.qunxingShopOcean[data-compact="true"] {
+  justify-content: center;
+  padding: 10px 12px;
+  border-radius: 10px;
+}
+
+.qunxingShopOceanBrand {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.qunxingShopOceanPlat {
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0.72;
+}
+
+.qunxingShopGuideBody {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+}
+
+.qunxingShopSteps {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.qunxingShopStep {
+  display: flex;
+  gap: 12px;
+}
+
+.qunxingShopStepNum {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-top: 1px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--qunxing-cyan) 16%, transparent);
+  color: var(--qunxing-cyan-deep);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.qunxingShopStepTitle {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.qunxingShopGuideActions,
+.qunxingShopCardActions,
+.qunxingShopForm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.qunxingShopList,
+.qunxingShopPickList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.qunxingShopCard {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--qunxing-navy) 14%, transparent);
+  border-radius: var(--qunxing-radius);
+  background: color-mix(in srgb, var(--qunxing-cyan) 6%, var(--dsw-alias-bg-base));
+}
+
+.qunxingShopCard[data-current="true"] {
+  border-color: var(--qunxing-cyan);
+}
+
+.qunxingShopCardBody {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 180px;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.qunxingShopName {
+  display: block;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.qunxingShopMeta {
+  display: block;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+}
+
+.qunxingShopBadge {
+  width: fit-content;
+  margin-top: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--qunxing-cyan) 16%, transparent);
+  color: var(--qunxing-cyan-deep);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.qunxingShopAction,
+.qunxingShopSubmit {
+  margin: 0;
+  padding: 6px 12px;
+  border: none;
+  border-radius: 999px;
+  background: var(--dsw-alias-button-info-fill);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.qunxingShopAction {
+  background: color-mix(in srgb, var(--qunxing-navy) 10%, transparent);
+  color: var(--dsw-alias-label-primary);
+}
+
+.qunxingShopAction:disabled,
+.qunxingShopSubmit:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.qunxingShopAction[data-kind="danger"] {
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 12%, transparent);
+  color: var(--dsw-alias-label-primary);
+}
+
+.qunxingShopField {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 180px;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.qunxingShopField input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--qunxing-navy) 16%, transparent);
+  border-radius: 10px;
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.qunxingShopPick {
+  display: flex;
+  cursor: pointer;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 4px;
+  font-size: 13px;
+}
+
+.qunxingShopError {
+  margin: 0;
+  color: var(--dsw-alias-label-primary);
+  font-size: 12px;
+}
+
+.qunxingShopSubmit {
+  align-self: end;
+  padding: 8px 16px;
+}
+`
+
+/** Install and remove the Qunxing skin stylesheet. @returns the style disposer. */
+export function installQunxingStyles(): () => void {
+  const existing = document.querySelector<HTMLStyleElement>(`style[data-plugin="${STYLE_PLUGIN}"]`)
+  if (existing !== null) return () => {}
+  const style = document.createElement('style')
+  style.dataset.plugin = STYLE_PLUGIN
+  style.dataset.pluginCss = `${STYLE_PLUGIN}/skin`
+  style.textContent = css
+  document.head.append(style)
+  return () => { style.remove() }
+}

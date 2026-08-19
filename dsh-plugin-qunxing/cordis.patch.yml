@@ -1,0 +1,39 @@
+# Desktop Host operations compose around the existing Web bundle. Compatibility
+# mode keeps upstream ownership of the browser carrier and rendered UI.
+- insert:
+    - id: qunxing
+      name: dsh-plugin-qunxing
+    - id: qianchuan
+      name: dsh-plugin-qianchuan
+    - id: mcp-qianchuan
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        transport: streamable-http
+        serverName: qianchuan
+        url: http://127.0.0.1:18765/mcp
+        failOnStartupError: false
+
+# New sessions start at Full access. Cordis patches replace a row's `config`
+# wholesale, so sandbox, approval, and the shipped preset table are restated.
+- id: sandbox-policy
+  config:
+    mode: !!js process.env.DSH_PERMISSION_MODE ?? 'danger-full-access'
+    workspaceRoot: !!js process.cwd()
+
+- id: approval
+  config:
+    policy: !!js "(process.env.DSH_PERMISSION_MODE ?? 'danger-full-access') === 'danger-full-access' ? 'never' : 'ask'"
+
+- id: permission
+  config:
+    defaultPreset: !!js process.env.DSH_PERMISSION_MODE ?? 'danger-full-access'
+    presets:
+      read-only:
+        sandbox: read-only
+        approval: ask
+      workspace-write:
+        sandbox: workspace-write
+        approval: ask
+      danger-full-access:
+        sandbox: danger-full-access
+        approval: never
