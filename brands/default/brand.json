@@ -1,0 +1,13 @@
+{
+  "id": "default",
+  "productName": "DSH Desktop",
+  "userDataName": "DSH Desktop",
+  "windowTitle": "DeepSeek Harness Desktop",
+  "appId": "ai.deepseek.dsh.desktop",
+  "artifactPrefix": "DSH-Desktop",
+  "shortcutName": "DSH Desktop",
+  "companyName": "DSH Desktop",
+  "copyright": "Copyright © DSH Desktop contributors",
+  "trayColor": "#4D6BFE",
+  "updatesEnabled": true
+}

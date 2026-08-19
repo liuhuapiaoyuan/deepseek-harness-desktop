@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dshdesktop.cn/schemas/brand.json",
+  "title": "DSH Desktop brand",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "productName",
+    "userDataName",
+    "windowTitle",
+    "appId",
+    "artifactPrefix",
+    "shortcutName",
+    "companyName",
+    "copyright",
+    "trayColor",
+    "updatesEnabled"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,62}$",
+      "description": "Directory name and DSH_DESKTOP_BRAND value."
+    },
+    "productName": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Packaged process name and executable name."
+    },
+    "userDataName": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9 -]{0,62}$",
+      "description": "ASCII folder name for userData. Must not use CJK or path characters."
+    },
+    "windowTitle": {
+      "type": "string",
+      "minLength": 1
+    },
+    "appId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)+$",
+      "description": "electron-builder appId and Windows AppUserModelID. Must be unique per customer."
+    },
+    "artifactPrefix": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9-]*$",
+      "description": "Installer and portable archive filename prefix."
+    },
+    "shortcutName": {
+      "type": "string",
+      "minLength": 1
+    },
+    "companyName": {
+      "type": "string",
+      "minLength": 1
+    },
+    "copyright": {
+      "type": "string",
+      "minLength": 1
+    },
+    "trayColor": {
+      "type": "string",
+      "pattern": "^#[0-9A-Fa-f]{6}$"
+    },
+    "updatesEnabled": {
+      "type": "boolean",
+      "description": "When false, packaged builds do not check or download official updates."
+    },
+    "plugins": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^(?:@[a-z0-9][a-z0-9._-]*\\/)?[a-z0-9][a-z0-9._-]*$"
+      },
+      "description": "Ordinary DSH profile bundles composed for this edition. Each package must declare dsh.bundle.patch."
+    }
+  }
+}

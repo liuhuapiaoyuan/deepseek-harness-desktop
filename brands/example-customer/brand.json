@@ -1,0 +1,13 @@
+{
+  "id": "example-customer",
+  "productName": "Example Desktop",
+  "userDataName": "Example Desktop",
+  "windowTitle": "Example Desktop",
+  "appId": "com.example.desktop",
+  "artifactPrefix": "Example-Desktop",
+  "shortcutName": "Example Desktop",
+  "companyName": "Example",
+  "copyright": "Copyright © Example",
+  "trayColor": "#4D6BFE",
+  "updatesEnabled": false
+}

@@ -1,0 +1,16 @@
+{
+  "id": "kexiaoda",
+  "productName": "课小搭",
+  "userDataName": "KeXiaoDa",
+  "windowTitle": "课小搭",
+  "appId": "cn.qzsyzn.kexiaoda",
+  "artifactPrefix": "KeXiaoDa",
+  "shortcutName": "课小搭",
+  "companyName": "双源科技",
+  "copyright": "Copyright © 泉州双源智能科技有限公司",
+  "trayColor": "#00BFA5",
+  "updatesEnabled": false,
+  "plugins": [
+    "dsh-plugin-kexiaoda"
+  ]
+}
