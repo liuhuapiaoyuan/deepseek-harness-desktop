@@ -5,7 +5,6 @@ import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
 import type { QunxingLocaleKey } from './locales.js'
-import { AboutSection } from './AboutSection.js'
 import { BrandPresenter } from './BrandPresenter.js'
 import { HeroShortcuts } from './HeroShortcuts.js'
 import { QianchuanShopsSection } from './QianchuanShopsSection.js'
@@ -44,8 +43,8 @@ export const NS = 'qunxing'
  * beside the sidebar title through the official wordmark button seam.
  * Hero prompt chips take the additive `conversation.input.dock` list and
  * hide after the first turn. Qianchuan shop binding uses the official
- * `settings.section` seat. The Qunxing Agent about page is a second
- * `settings.section`; Codex UI's About copy is rebranded through the skin overlay.
+ * `settings.section` seat. Codex UI's About copy is rebranded through the
+ * skin overlay.
  */
 export function apply(ctx: ClientContext): void {
   ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'qunxing: dictionaries')
@@ -70,13 +69,6 @@ export function apply(ctx: ClientContext): void {
     locale: NS,
     inject: qianchuanShopsInjected(ctx),
   }, QianchuanShopsSection))
-  ctx.slots.inject('settings.section', () => ctx.slots.register({
-    name: 'settings.section',
-    id: 'qunxing-about',
-    order: 90,
-    label: () => ctx.locale.bind(NS)('agentAboutNav'),
-    locale: NS,
-  }, AboutSection))
 }
 
 function qianchuanShopsInjected(ctx: ClientContext): () => QianchuanShopsSectionInjected {

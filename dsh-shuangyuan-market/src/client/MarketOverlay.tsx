@@ -4,6 +4,7 @@ import {
   IconCloseOutline16,
   Tooltip,
 } from '@deepseek-ai/dsh-client-ui-primitives'
+import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
 import type { PropsLocale, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots'
 import { MarketSurface, type MarketView } from './MarketSettingsTab.js'
 import type { createMarketViewStore } from './market-view-store.js'

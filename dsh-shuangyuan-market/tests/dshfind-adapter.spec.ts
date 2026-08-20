@@ -264,4 +264,84 @@ describe('dshfind adapter', () => {
     await expect(scan).rejects.toMatchObject({ name: 'AbortError' })
     expect(getJson).toHaveBeenCalledOnce()
   })
+
+  it('scans a Shuangyuan Hub listing with offset/limit pages', async () => {
+    const hubItem = (index: number): Record<string, unknown> => ({
+      id: `owner/plugin-${index}`,
+      owner: 'owner',
+      name: `plugin-${index}`,
+      fullName: `owner/plugin-${index}`,
+      repositoryUrl: `https://github.com/owner/plugin-${index}`,
+      description: `Plugin ${index} summary`,
+      topics: ['memory', 'tools'],
+      category: '智能体',
+      pushedAt: '2026-08-17T12:00:00Z',
+    })
+    const firstPage = Array.from({ length: 100 }, (_, index) => hubItem(index))
+    const getJson = vi.fn(async (url: string) => {
+      const request = new URL(url)
+      const offset = Number(request.searchParams.get('offset'))
+      return {
+        value: offset === 0
+          ? { items: firstPage, total: 101, limit: 100, offset: 0 }
+          : { items: [hubItem(100)], total: 101, limit: 100, offset: 100 },
+        finalUrl: url,
+      }
+    })
+    const adapter = createDshfindAdapter({
+      interPageDelayMs: 0,
+      listing: 'hub',
+      resolveEndpoint: () => 'http://localhost:3000/api/v1/plugins',
+    })
+
+    const snapshots = await adapter.scanCatalog!({}, {
+      source: source(),
+      signal: new AbortController().signal,
+      http: { getJson },
+      media: { register: vi.fn() },
+    })
+
+    expect(snapshots.flatMap(snapshot => snapshot.items)).toHaveLength(101)
+    expect(snapshots[0]?.items[0]).toMatchObject({
+      id: 'owner/plugin-0',
+      keywords: ['memory', 'tools', '智能体'],
+      repository: { url: 'https://github.com/owner/plugin-0' },
+    })
+    expect(snapshots[0]?.items[0]).not.toHaveProperty('package')
+    expect(getJson).toHaveBeenNthCalledWith(
+      1,
+      'http://localhost:3000/api/v1/plugins?offset=0&limit=100',
+      expect.any(AbortSignal),
+      { allowedOrigin: 'http://localhost:3000' },
+    )
+    expect(getJson).toHaveBeenNthCalledWith(
+      2,
+      'http://localhost:3000/api/v1/plugins?offset=100&limit=100',
+      expect.any(AbortSignal),
+      { allowedOrigin: 'http://localhost:3000' },
+    )
+  })
+
+  it('does not infer Hub pagination from a non-dshfind origin', async () => {
+    const getJson = vi.fn(async (url: string) => {
+      throw new Error(`unexpected ${url}`)
+    })
+    const adapter = createDshfindAdapter({
+      interPageDelayMs: 0,
+      resolveEndpoint: () => 'http://localhost:3000/api/v1/plugins',
+    })
+
+    await expect(adapter.scanCatalog!({}, {
+      source: source(),
+      signal: new AbortController().signal,
+      http: { getJson },
+      media: { register: vi.fn() },
+    })).rejects.toThrow(/unexpected/u)
+
+    const requested = new URL(getJson.mock.calls[0]![0])
+    expect(requested.searchParams.get('page')).toBe('1')
+    expect(requested.searchParams.get('per_page')).toBe('100')
+    expect(requested.searchParams.has('offset')).toBe(false)
+    expect(requested.searchParams.has('limit')).toBe(false)
+  })
 })

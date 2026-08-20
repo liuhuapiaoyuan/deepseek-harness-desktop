@@ -31,12 +31,15 @@ import { parseDocument } from 'yaml'
 import { unpackedAsarPath } from './packaged-runtime-path.ts'
 import type { DesktopShellMode } from './runtime.ts'
 import {
+  QIANCHUAN_EXPERT_DIVISION,
+  qianchuanExpertsRoot,
+} from 'dsh-plugin-qianchuan/experts'
+import {
   activeDesktopProfileLayers,
   desktopPluginBundleMutable,
   readDesktopDisabledBundles,
 } from './desktop-plugins.ts'
 
-/** Persistent profile managed by the desktop launcher and the ordinary dsh plugin command. */
 export const DESKTOP_PROFILE_NAME = 'desktop'
 
 /** Standalone package name inserted through the launcher-owned desktop layer. */
@@ -65,6 +68,7 @@ const DESKTOP_WINDOWS_AGENT_PRESETS_ROW_ID = 'desktop-windows-agent-presets'
 const DESKTOP_WINDOWS_AGENT_PRESETS_PACKAGE = 'dsh-plugin-desktop/windows-agent-presets'
 const AGENCY_AGENTS_ROW_ID = 'agency-agents'
 const AGENCY_AGENTS_DIVISIONS = ['marketing']
+const QIANCHUAN_HOST_ROW_ID = 'qianchuan'
 const DEFAULT_DESKTOP_SHELL_MODE: DesktopShellMode = 'compatibility'
 const DEFAULT_DESKTOP_PORT = 0
 const SETTINGS_FILE_PACKAGE = '@deepseek-ai/dsh-settings-file'
@@ -72,6 +76,17 @@ const DESKTOP_SETTINGS_NAMESPACE = 'dsh-desktop'
 const UI_LAYOUT_PACKAGE = '@deepseek-ai/dsh-client-ui-layout'
 const UI_SIDEBAR_PACKAGE = '@deepseek-ai/dsh-client-ui-sidebar'
 const UI_CONVERSATION_PACKAGE = '@deepseek-ai/dsh-client-ui-conversation'
+
+function agencyExpertCatalog(rows: ReadonlyMap<string, EntryOptions>): {
+  readonly divisions: readonly string[]
+  readonly extraRoots?: readonly string[]
+} {
+  if (!rows.has(QIANCHUAN_HOST_ROW_ID)) return { divisions: AGENCY_AGENTS_DIVISIONS }
+  return {
+    divisions: [...AGENCY_AGENTS_DIVISIONS, QIANCHUAN_EXPERT_DIVISION],
+    extraRoots: [qianchuanExpertsRoot()],
+  }
+}
 
 /** Optional composition inputs that tests can pin without reading `build/brand.json`. */
 export interface PrepareDesktopProfileOptions {
@@ -545,11 +560,13 @@ export function prepareDesktopProfile(
   }
   const agencyAgents = rows.get(AGENCY_AGENTS_ROW_ID)
   if (agencyAgents !== undefined) {
+    const catalog = agencyExpertCatalog(rows)
     patches.push({
       id: AGENCY_AGENTS_ROW_ID,
       config: {
         ...rowConfig(agencyAgents),
-        divisions: [...AGENCY_AGENTS_DIVISIONS],
+        divisions: [...catalog.divisions],
+        ...catalog.extraRoots === undefined ? {} : { extraRoots: [...catalog.extraRoots] },
       },
     })
   }

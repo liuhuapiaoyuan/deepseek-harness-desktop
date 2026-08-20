@@ -3,6 +3,7 @@
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { createQianchuanClient, type QianchuanClient } from './client.js'
+import { ProductCatalog } from './product-catalog.js'
 import { ShopStore } from './shops.js'
 import type { CommerceConfig } from './types.js'
 
@@ -12,6 +13,7 @@ export const DEFAULT_BASE_URL = 'https://api.oceanengine.com'
 export interface QianchuanRuntime {
   readonly config: CommerceConfig
   readonly shops: ShopStore
+  readonly products: ProductCatalog
   readonly client: QianchuanClient
   setApiKey(apiKey: string): void
 }
@@ -30,6 +32,7 @@ export function createRuntime(config: CommerceConfig): QianchuanRuntime {
   return {
     config: resolved,
     shops,
+    products: new ProductCatalog(),
     client: createQianchuanClient(resolved, shops),
     setApiKey(apiKey: string) {
       resolved.apiKey = apiKey

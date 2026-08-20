@@ -1,10 +1,26 @@
 import type { QunxingShortcutTone } from './shortcuts.js'
+import {
+  QUNXING_SHORTCUT_ICON_SRC,
+  isQunxingShortcutIconTone,
+} from './shortcut-icons.js'
 
-/** Shared viewBox for the four commerce chip glyphs. */
+/** Shared viewBox for the commerce chip glyphs. */
 export const QUNXING_SHORTCUT_ICON_VIEWBOX = '0 0 24 24'
 
-/** Paint one chip glyph. Color rides currentColor from the tone stylesheet. */
+/** Paint one chip glyph. Qianchuan chips use Grok 3D art; others stay as vector cuts. */
 export function HeroShortcutIcon({ tone }: { tone: QunxingShortcutTone }) {
+  if (isQunxingShortcutIconTone(tone)) {
+    return (
+      <img
+        className="qunxingShortcutGlyphImg"
+        src={QUNXING_SHORTCUT_ICON_SRC[tone]}
+        alt=""
+        aria-hidden="true"
+        draggable={false}
+      />
+    )
+  }
+
   return (
     <svg className="qunxingShortcutGlyph" viewBox={QUNXING_SHORTCUT_ICON_VIEWBOX} aria-hidden="true">
       {tone === 'products' ? (

@@ -66,6 +66,48 @@ describe('qianchuan host plugin', () => {
     expect(disposers).toHaveLength(1)
   })
 
+  it('registers a parent-session write guard when tools is composed', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'qianchuan-guard-'))
+    dirs.push(dir)
+    const guards: Array<(exec: {
+      name: string
+      agent?: { session?: { header?: { parentSession?: unknown } } }
+    }) => string | undefined> = []
+    const ctx = {
+      effect(factory: () => () => void | Promise<void>) {
+        disposers.push(factory())
+      },
+      inject(deps: string[], factory: (sub: {
+        tools: { guard: (guard: (typeof guards)[number]) => () => void }
+      }) => void) {
+        if (!deps.includes('tools')) return
+        factory({
+          tools: {
+            guard: guard => {
+              guards.push(guard)
+              return () => {}
+            },
+          },
+        })
+      },
+    }
+    await apply(ctx as never, {
+      apiKey: MOCK_API_KEY,
+      baseUrl: 'https://api.oceanengine.com',
+      mcpPort: 0,
+      dataDir: dir,
+    })
+    expect(guards).toHaveLength(1)
+    expect(guards[0]?.({
+      name: 'mcp__qianchuan__qianchuan_ad_create_v1',
+      agent: { session: { header: {} } },
+    })).toContain('summon_expert')
+    expect(guards[0]?.({
+      name: 'mcp__qianchuan__qianchuan_ad_create_v1',
+      agent: { session: { header: { parentSession: 'child' } } },
+    })).toBeUndefined()
+  })
+
   it('registers the shops settings namespace when settings is composed', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'qianchuan-settings-'))
     dirs.push(dir)
@@ -78,7 +120,8 @@ describe('qianchuan host plugin', () => {
       effect(factory: () => () => void | Promise<void>) {
         disposers.push(factory())
       },
-      inject(_deps: string[], factory: (sub: { settings: { register: typeof register } }) => void) {
+      inject(deps: string[], factory: (sub: { settings: { register: typeof register } }) => void) {
+        if (!deps.includes('settings')) return
         factory({ settings: { register } })
       },
     }

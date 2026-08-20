@@ -65,7 +65,7 @@ describe('community market client registration', () => {
     expect(NS).toBe('shuangyuan-market')
   })
 
-  it('registers locale, styles, market surfaces, account onboarding, and the account settings section', () => {
+  it('registers locale, styles, the settings market tab, account onboarding, and the account settings section', () => {
     const test = testContext()
 
     apply(test.context)
@@ -76,8 +76,6 @@ describe('community market client registration', () => {
     ])
     expect(test.injections.map(value => value.name)).toEqual([
       'settings.plugins.tab',
-      'sidebar.footer.action',
-      'shell.overlay',
       'settings.onboarding',
       'settings.onboarding',
       'settings.section',
@@ -86,30 +84,18 @@ describe('community market client registration', () => {
     ])
   })
 
-  it('projects all slot registrations with the market identity, locale, and shared view store', () => {
+  it('projects settings, onboarding, and account slot registrations with the market identity and locale', () => {
     const test = testContext()
 
     apply(test.context)
     test.injections.forEach(value => { value.factory() })
 
-    expect(test.registrations).toHaveLength(8)
+    expect(test.registrations).toHaveLength(6)
     expect(test.registrations.map(value => value.spec)).toEqual([
       expect.objectContaining({
         name: 'settings.plugins.tab',
         id: 'shuangyuan-market',
         order: 20,
-        locale: NS,
-      }),
-      expect.objectContaining({
-        name: 'sidebar.footer.action',
-        id: 'shuangyuan-market',
-        order: 10,
-        locale: NS,
-      }),
-      expect.objectContaining({
-        name: 'shell.overlay',
-        id: 'shuangyuan-market',
-        order: 10,
         locale: NS,
       }),
       expect.objectContaining({
@@ -143,12 +129,9 @@ describe('community market client registration', () => {
         priority: -1,
       }),
     ])
-    const [settings, launcher, overlay, onboarding, suppressor, section] = test.registrations.map(value => value.spec)
+    const [settings, onboarding, suppressor, section] = test.registrations.map(value => value.spec)
     expect(typeof settings?.label).toBe('function')
     expect(typeof settings?.inject).toBe('function')
-    expect(typeof launcher?.label).toBe('function')
-    expect(launcher?.store).toBe(overlay?.store)
-    expect(typeof overlay?.inject).toBe('function')
     expect(typeof section?.label).toBe('function')
     expect(onboarding?.store).toBe(section?.store)
     expect(onboarding?.inject).toBeUndefined()

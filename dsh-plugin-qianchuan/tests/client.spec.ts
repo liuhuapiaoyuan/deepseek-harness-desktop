@@ -3,12 +3,13 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createQianchuanClient } from '../src/commerce/client.js'
-import { OFFICIAL_TOOLS } from '../src/commerce/catalog.js'
 import { emptyShopSettings, type QianchuanShopSettings } from '../src/commerce/shop-settings.js'
 import { ShopStore } from '../src/commerce/shops.js'
+import { DEMO_ADVERTISER_ID, DEMO_LIVE_AD_PARAMS, officialTool } from './fixtures.js'
 
-const reportAd = OFFICIAL_TOOLS.find(tool => tool.name === 'qianchuan_report_ad_get_v1')
-if (reportAd === undefined) throw new Error('catalog missing qianchuan_report_ad_get_v1')
+const reportAd = officialTool('qianchuan_report_ad_get_v1')
+const adCreate = officialTool('qianchuan_ad_create_v1')
+const adGet = officialTool('qianchuan_ad_get_v1')
 
 async function tempStore(apiKey: string): Promise<{ shops: ShopStore, dir: string }> {
   const dir = await mkdtemp(join(tmpdir(), 'qianchuan-client-'))
@@ -112,5 +113,60 @@ describe('qianchuan client', () => {
     }, shops)
     await client.invoke(reportAd, { advertiser_id: '2' }, undefined)
     expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('POSTs JSON for live writes', async () => {
+    const fetchMock = vi.fn(async (input: URL, init?: RequestInit) => {
+      expect(input.pathname).toBe(adCreate.path)
+      expect(init?.method).toBe('POST')
+      expect(init?.headers).toEqual(expect.objectContaining({
+        'Access-Token': 'live-token-value',
+        'Content-Type': 'application/json',
+      }))
+      expect(JSON.parse(String(init?.body))).toEqual({
+        advertiser_id: '1700999',
+        name: '直播托管计划',
+        product_id: 31001,
+        budget: 30000,
+      })
+      return new Response(JSON.stringify({ code: 0, data: { ad_id: 42 } }), { status: 200 })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const live = await tempStore('live-token-value')
+    dirs.push(live.dir)
+    await live.shops.upsert({ id: 's1', name: 'Live', advertiserId: '1700999' })
+    await live.shops.select('s1')
+    const liveClient = createQianchuanClient({
+      apiKey: 'live-token-value',
+      baseUrl: 'https://api.oceanengine.com',
+      dataDir: live.dir,
+    }, live.shops)
+    await expect(liveClient.invoke(adCreate, {
+      params: { name: '直播托管计划', product_id: 31001, budget: 30000 },
+    }, undefined)).resolves.toEqual({ code: 0, data: { ad_id: 42 } })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps mock creates in later reads', async () => {
+    const mockStore = await tempStore('test')
+    dirs.push(mockStore.dir)
+    const mockClient = createQianchuanClient({
+      apiKey: 'test',
+      baseUrl: 'https://api.oceanengine.com',
+      dataDir: mockStore.dir,
+    }, mockStore.shops)
+    const created = await mockClient.invoke(adCreate, {
+      advertiser_id: DEMO_ADVERTISER_ID,
+      params: DEMO_LIVE_AD_PARAMS,
+    }, undefined) as { data?: { ad_id?: number } }
+    const listed = await mockClient.invoke(adGet, { advertiser_id: DEMO_ADVERTISER_ID }, undefined) as {
+      data?: { list?: Array<{ ad_id?: number, ad_name?: string }> }
+    }
+    expect(listed.data?.list).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        ad_id: created.data?.ad_id,
+        ad_name: DEMO_LIVE_AD_PARAMS.name,
+      }),
+    ]))
   })
 })

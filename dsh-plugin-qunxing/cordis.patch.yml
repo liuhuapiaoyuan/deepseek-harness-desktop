@@ -13,6 +13,14 @@
         url: http://127.0.0.1:18765/mcp
         failOnStartupError: false
 
+# Hide official DeepSeek catalog entries from the composer selector. An empty
+# advisory list drops the DeepSeek group; Shuangyuan models stay listed.
+# Cordis patches replace a row's `config` wholesale; the base llm-deepseek
+# row currently has none.
+- id: llm-deepseek
+  config:
+    models: []
+
 # New sessions start at Full access. Cordis patches replace a row's `config`
 # wholesale, so sandbox, approval, and the shipped preset table are restated.
 - id: sandbox-policy

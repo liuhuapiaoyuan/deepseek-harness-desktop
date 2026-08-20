@@ -1,6 +1,6 @@
 /** Qianchuan Marketing API client: mock when apiKey is `test`, otherwise live HTTP. */
 
-import { mockOfficialTool } from './mock.js'
+import { MockQianchuanApi } from './mock.js'
 import type { ShopStore } from './shops.js'
 import type { CommerceConfig, OfficialTool, ToolCallInput } from './types.js'
 import { isMockApiKey } from './types.js'
@@ -10,11 +10,12 @@ export interface QianchuanClient {
 }
 
 export function createQianchuanClient(config: CommerceConfig, shops: ShopStore): QianchuanClient {
+  const mock = new MockQianchuanApi()
   return {
     async invoke(tool, input, signal) {
       const advertiserId = await shops.resolveAdvertiserId(input.advertiser_id)
       const apiKey = await shops.resolveApiKey(advertiserId)
-      if (isMockApiKey(apiKey)) return mockOfficialTool(tool.name, advertiserId)
+      if (isMockApiKey(apiKey)) return mock.invoke(tool, advertiserId, input.params ?? {})
       return liveInvoke({ ...config, apiKey }, tool, advertiserId, input.params ?? {}, signal)
     },
   }

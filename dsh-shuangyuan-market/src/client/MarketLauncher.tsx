@@ -3,6 +3,7 @@ import {
   IconCordisPluginOutline14,
   Tooltip,
 } from '@deepseek-ai/dsh-client-ui-primitives'
+import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
 import type { PropsLocale, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots'
 import type { createMarketViewStore } from './market-view-store.js'
 

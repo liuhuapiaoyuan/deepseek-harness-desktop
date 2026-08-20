@@ -28,6 +28,10 @@
       "types": "./lib/index.d.ts",
       "default": "./lib/index.js"
     },
+    "./experts": {
+      "types": "./lib/experts/index.d.ts",
+      "default": "./lib/experts/index.js"
+    },
     "./package.json": "./package.json"
   },
   "dsh": {
@@ -37,6 +41,7 @@
   },
   "files": [
     "cordis.patch.yml",
+    "experts/**",
     "lib/**",
     "LICENSE"
   ],
@@ -44,7 +49,7 @@
     "node": "^22.19.0 || >=24.0.0"
   },
   "scripts": {
-    "build": "node scripts/clean.mjs && tsc -p tsconfig.json",
+    "build": "node scripts/clean.mjs && tsc -p tsconfig.json && node scripts/generate-experts.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.tests.json --noEmit",
     "test": "vitest run",
     "check": "yarn run build && node scripts/verify-package-exports.mjs && yarn run typecheck && yarn run test",

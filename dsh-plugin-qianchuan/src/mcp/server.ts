@@ -5,8 +5,8 @@ import { z } from 'zod'
 import { OFFICIAL_TOOLS } from '../commerce/catalog.js'
 import { LOCAL_SHOP_TOOLS } from '../commerce/local-tools.js'
 import type { QianchuanRuntime } from '../commerce/runtime.js'
+import { gateCreateTool, rememberProductList } from '../experts/execute-gate.js'
 
-const WRITE_DISABLED = '第一版只支持查询千川数据，写操作已注册但未实现。'
 const [listShops, upsertShop, removeShop, selectShop] = LOCAL_SHOP_TOOLS
 
 const officialInput = {
@@ -26,11 +26,13 @@ export function createQianchuanMcpServer(runtime: QianchuanRuntime): McpServer {
       description: tool.description,
       inputSchema: officialInput,
     }, async (args, extra) => {
-      if (tool.access === 'write') return textResult(WRITE_DISABLED, true)
+      const denied = await gateCreateTool(runtime, tool.name, args)
+      if (denied !== undefined) return textResult(denied, true)
       const value = await runtime.client.invoke(tool, {
         advertiser_id: args.advertiser_id,
         params: args.params,
       }, extra.signal)
+      await rememberProductList(runtime, tool.name, args, value)
       return jsonResult(value)
     })
   }

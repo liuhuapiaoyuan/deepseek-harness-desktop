@@ -13,7 +13,14 @@ import {
   type ShopSettingsHandle,
 } from './commerce/shop-settings.js'
 import { MOCK_API_KEY } from './commerce/types.js'
+import { parentSessionWriteGuard } from './experts/parent-guard.js'
 import { listenQianchuanHttp } from './mcp/http.js'
+
+interface ToolsHost {
+  readonly tools: {
+    guard: (guard: typeof parentSessionWriteGuard) => () => void
+  }
+}
 
 export { DEFAULT_BASE_URL, DEFAULT_MCP_PORT } from './commerce/runtime.js'
 export { QIANCHUAN_SETTINGS_NAMESPACE } from './commerce/shop-settings.js'
@@ -52,6 +59,9 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
   })
   const server = await listenQianchuanHttp(runtime, config.mcpPort)
   ctx.effect(() => () => server.close(), 'qianchuan: mcp http')
+  ctx.inject(['tools'], toolsCtx => {
+    (toolsCtx as Context & ToolsHost).tools.guard(parentSessionWriteGuard)
+  })
   let attached = Promise.resolve()
   ctx.inject(['settings'], settingsCtx => {
     const settings = (settingsCtx as Context & {

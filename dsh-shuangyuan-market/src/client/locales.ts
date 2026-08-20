@@ -159,6 +159,9 @@ export const zh = {
   accountPlanUnknown: '未订阅',
   accountQuota: '额度',
   accountManagePlan: '管理套餐',
+  accountHubIntro: '查看套餐、额度与可用能力',
+  accountSignedIn: '已登录',
+  accountModels: '能力',
 } as const
 
 export type MarketLocaleKey = keyof typeof zh
@@ -324,4 +327,7 @@ export const en: Record<MarketLocaleKey, string> = {
   accountPlanUnknown: 'No plan',
   accountQuota: 'Quota',
   accountManagePlan: 'Manage plan',
+  accountHubIntro: 'Review your plan, quota, and available models',
+  accountSignedIn: 'Signed in',
+  accountModels: 'Capabilities',
 }

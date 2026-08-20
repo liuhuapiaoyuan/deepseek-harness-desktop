@@ -1,3 +1,323 @@
+diff --git a/dist/client.js b/dist/client.js
+index 42914baa9435c39176cd3376a31f10b841ad4ac3..92cc3b6d1936a1d3a73f92ed3e63998ca9e0c6fc 100644
+--- a/dist/client.js
++++ b/dist/client.js
+@@ -617,39 +617,15 @@ window.__ModuleLoader__.load({
+ 		}
+ 		//#endregion
+ 		//#region src/client/conversation-bubbles.ts
+-		/** 把 DSH 右侧气泡改成 Codex 的左对齐紧凑卡片，不改会话数据。 */
++		/** Desktop 保留 DSH 右侧用户气泡，不改写成左对齐卡片。 */
+ 		const USER_BUBBLE_STYLE_ID = "dcu-user-bubble-style";
+ 		const USER_BUBBLE_STYLE = `
+ [data-conversation-scroll] [data-chat-flow-kind="user"] [data-time-hover-root],
+-[data-conversation-scroll] [data-pending-steering][data-time-hover-root]{align-items:flex-start!important}
++[data-conversation-scroll] [data-pending-steering][data-time-hover-root]{align-items:flex-end!important}
+ [data-conversation-scroll] [data-chat-flow-kind="user"] [data-time-hover-root]>div,
+-[data-conversation-scroll] [data-pending-steering][data-time-hover-root]>div{align-items:flex-start!important;max-width:min(640px,100%)!important}
+-[data-conversation-scroll] [data-dcu-user-source]{display:none!important}
+-[data-conversation-scroll] [data-dcu-user-card],
+-[data-conversation-scroll] [data-chat-flow-kind="user"] [data-time-hover-root]>div>[class*="bubble"],
+-[data-conversation-scroll] [data-pending-steering][data-time-hover-root]>div>[class*="bubble"]{background:color-mix(in srgb,var(--dsw-specific-bubble,rgba(255,255,255,.08)) 72%,transparent);color:var(--dsw-alias-label-primary,currentColor);border-radius:16px;padding:10px 14px;font-size:14px;line-height:20px;max-width:100%;box-sizing:border-box}
+-[data-conversation-scroll] [data-dcu-user-title]{display:block;color:var(--dsw-alias-label-primary,currentColor);font-size:14px;line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+-[data-conversation-scroll] [data-dcu-user-sub]{display:block;margin-top:2px;color:var(--dsw-alias-label-tertiary,currentColor);font-size:13px;line-height:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
++[data-conversation-scroll] [data-pending-steering][data-time-hover-root]>div{align-items:flex-end!important}
+ `;
+-		function splitUserCard(text) {
+-			const lines = text.split(/\r?\n/).map((line) => line.trim()).filter((line) => line !== "");
+-			if (lines.length >= 2) return {
+-				title: lines[0] ?? text,
+-				sub: lines.slice(1).join(" ")
+-			};
+-			return { title: text.trim() };
+-		}
+-		function findPlainBubble(stack) {
+-			for (const child of stack.children) {
+-				if (!(child instanceof HTMLElement)) continue;
+-				if (child.dataset.dcuUserCard !== void 0) continue;
+-				if (child.matches("[class*=\"bubble\"]")) return child;
+-			}
+-		}
+-		function isPlainTextBubble(bubble) {
+-			return bubble.querySelector("pre,table,img,[class*=\"Json\"]") === null;
+-		}
+-		/** 撤销某个气泡的替换装饰：删除卡片并恢复原气泡显示。 */
++		/** 清掉历史左对齐卡片，恢复宿主气泡。 */
+ 		function rollbackUserCard(stack) {
+ 			for (const card of stack.querySelectorAll("[data-dcu-user-card]")) card.remove();
+ 			for (const source of stack.querySelectorAll("[data-dcu-user-source]")) delete source.dataset.dcuUserSource;
+@@ -658,38 +634,7 @@ window.__ModuleLoader__.load({
+ 			const rows = root.querySelectorAll("[data-chat-flow-kind=\"user\"] [data-time-hover-root], [data-pending-steering][data-time-hover-root]");
+ 			for (const row of rows) {
+ 				const stack = row.firstElementChild;
+-				if (!(stack instanceof HTMLElement)) continue;
+-				const bubble = findPlainBubble(stack);
+-				if (bubble === void 0 || !isPlainTextBubble(bubble)) {
+-					rollbackUserCard(stack);
+-					continue;
+-				}
+-				const text = (bubble.textContent ?? "").replace(/\s+\n/g, "\n").trim();
+-				if (text === "") {
+-					rollbackUserCard(stack);
+-					continue;
+-				}
+-				bubble.dataset.dcuUserSource = "";
+-				let card = stack.querySelector(":scope > [data-dcu-user-card]");
+-				if (card === null) {
+-					card = bubble.ownerDocument.createElement("div");
+-					card.dataset.dcuUserCard = "";
+-					bubble.after(card);
+-				}
+-				if (card.dataset.dcuUserText === text) continue;
+-				const parts = splitUserCard(text);
+-				const title = bubble.ownerDocument.createElement("span");
+-				title.dataset.dcuUserTitle = "";
+-				title.textContent = parts.title;
+-				card.replaceChildren(title);
+-				if (parts.sub !== void 0 && parts.sub !== "") {
+-					const sub = bubble.ownerDocument.createElement("span");
+-					sub.dataset.dcuUserSub = "";
+-					sub.textContent = parts.sub;
+-					card.append(sub);
+-				}
+-				card.dataset.dcuUserText = text;
+-				card.title = text;
++				if (stack instanceof HTMLElement) rollbackUserCard(stack);
+ 			}
+ 		}
+ 		function ensureUserBubbleStyle(doc) {
+@@ -3903,14 +3848,122 @@ header [data-dcu-title-folder] svg,header [data-dcu-title-more] svg{display:bloc
+ 		//#endregion
+ 		//#region src/client/ConnectorsSection.tsx
+ 		const stylesheet$1 = `
+-.dcu-connectors{color:var(--dsw-alias-label-primary)}.dcu-connectors h2{margin:0;font-size:18px}.dcu-connectors p{margin:6px 0 18px;color:var(--dsw-alias-label-secondary);font-size:12px}.dcu-connector-list{overflow:hidden;border:1px solid var(--dsw-alias-border-l2);border-radius:9px}.dcu-connector{padding:12px;border-bottom:1px solid var(--dsw-alias-border-l2)}.dcu-connector:last-child{border-bottom:0}.dcu-connector-head{display:flex;align-items:center;gap:8px;font-weight:650}.dcu-connector-meta{margin:3px 0 8px;color:var(--dsw-alias-label-tertiary);font-size:11px}.dcu-connector-tool{padding:5px 0 0 24px;color:var(--dsw-alias-label-secondary);font-size:12px}.dcu-connector-tool span{display:block;margin-top:1px;color:var(--dsw-alias-label-tertiary);font-size:11px}.dcu-connector-empty{padding:20px 8px;color:var(--dsw-alias-label-secondary);text-align:center}
++.dcu-connectors{box-sizing:border-box;display:flex;min-width:0;max-width:1080px;width:100%;margin:0 auto;flex-direction:column;gap:20px;padding:4px 0 40px;color:var(--dsw-alias-label-primary)}
++.dcu-connectors-hero{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
++.dcu-connectors h2{margin:0;font-size:20px;line-height:28px;font-weight:700;letter-spacing:-.2px}
++.dcu-connectors-lead{margin:6px 0 0;max-width:46em;color:var(--dsw-alias-label-secondary);font-size:13px;line-height:1.55}
++.dcu-connectors-count{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border:1px solid var(--dsw-alias-border-l2);border-radius:999px;background:var(--dsw-alias-bg-layer-1,var(--dsw-alias-bg-layer-2));color:var(--dsw-alias-label-primary);font-size:13px;font-weight:600}
++.dcu-connector-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
++.dcu-connector{--dcu-connector-tint:#5b8def;display:flex;align-items:flex-start;gap:14px;min-width:0;min-height:112px;padding:16px;border:1px solid var(--dsw-alias-border-l2);border-radius:16px;background:var(--dsw-alias-bg-layer-1,var(--dsw-alias-bg-layer-2));box-shadow:0 8px 24px rgba(15,23,42,.04);transition:transform 160ms ease,box-shadow 160ms ease,border-color 160ms ease}
++.dcu-connector:hover{transform:translateY(-1px);box-shadow:0 14px 32px rgba(15,23,42,.08);border-color:color-mix(in srgb,var(--dcu-connector-tint) 28%,var(--dsw-alias-border-l2))}
++.dcu-connector[data-tone="sky"]{--dcu-connector-tint:#5b8def}.dcu-connector[data-tone="cyan"]{--dcu-connector-tint:#00b9f2}.dcu-connector[data-tone="mint"]{--dcu-connector-tint:#2bb673}.dcu-connector[data-tone="gold"]{--dcu-connector-tint:#d89b2c}.dcu-connector[data-tone="lavender"]{--dcu-connector-tint:#7c6cf0}.dcu-connector[data-tone="rose"]{--dcu-connector-tint:#e05d7a}.dcu-connector[data-tone="coral"]{--dcu-connector-tint:#e07a4c}
++.dcu-connector-mark{position:relative;flex:none;display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:14px;background:linear-gradient(180deg,color-mix(in srgb,var(--dcu-connector-tint) 22%,var(--dsw-alias-bg-layer-2)),color-mix(in srgb,var(--dcu-connector-tint) 8%,var(--dsw-alias-bg-layer-2)));color:var(--dcu-connector-tint);box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 35%,transparent);font-size:15px;font-weight:750;letter-spacing:.02em}
++.dcu-connector-mark::after{content:"";position:absolute;inset:0;border-radius:inherit;border:1px solid color-mix(in srgb,var(--dcu-connector-tint) 22%,transparent);pointer-events:none}
++.dcu-connector-body{display:flex;min-width:0;flex:1;flex-direction:column;gap:6px;padding-top:1px}
++.dcu-connector-id{display:flex;align-items:center;gap:8px;min-width:0}
++.dcu-connector-name{margin:0;min-width:0;flex:1;font-size:15px;font-weight:700;line-height:22px;overflow-wrap:anywhere}
++.dcu-connector-meta{flex:none;color:var(--dsw-alias-label-tertiary);font-size:11px;line-height:16px;font-weight:600}
++.dcu-connector-desc{margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--dsw-alias-label-secondary);font-size:12px;line-height:18px;min-height:36px}
++.dcu-connector-tools{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
++.dcu-connector-chip{max-width:100%;padding:3px 8px;border-radius:999px;background:var(--dsw-alias-interactive-bg-hover,var(--dsw-alias-bg-layer-2));color:var(--dsw-alias-label-secondary);font-size:11px;line-height:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
++.dcu-connector-action{flex:none;display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;margin-top:8px;border:1px solid var(--dsw-alias-border-l2);border-radius:999px;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary);box-shadow:0 1px 2px rgba(15,23,42,.06)}
++.dcu-connector:hover .dcu-connector-action{border-color:color-mix(in srgb,var(--dcu-connector-tint) 40%,var(--dsw-alias-border-l2));color:var(--dcu-connector-tint);background:color-mix(in srgb,var(--dcu-connector-tint) 10%,var(--dsw-alias-bg-layer-2))}
++.dcu-connector-empty{display:flex;flex-direction:column;align-items:center;gap:10px;padding:40px 16px;border:1px dashed var(--dsw-alias-border-l2);border-radius:16px;background:linear-gradient(180deg,color-mix(in srgb,var(--dsw-alias-bg-layer-1,var(--dsw-alias-bg-layer-2)) 70%,transparent),var(--dsw-alias-bg-layer-2));color:var(--dsw-alias-label-secondary);font-size:13px;line-height:20px;text-align:center}
++.dcu-connector-empty-mark{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:14px;background:var(--dsw-alias-interactive-bg-hover,var(--dsw-alias-bg-layer-1));color:var(--dsw-alias-label-tertiary)}
++@media (max-width:720px){.dcu-connector-grid{grid-template-columns:1fr}}
++@media (prefers-reduced-motion:reduce){.dcu-connector{transition:none}}
+ `;
++		const CONNECTOR_TONES = ["sky", "cyan", "mint", "gold", "lavender", "rose", "coral"];
++		function connectorTone(name) {
++			if (/qianchuan/i.test(name)) return "cyan";
++			let hash = 0;
++			for (const ch of name) hash = hash * 33 + ch.charCodeAt(0) >>> 0;
++			return CONNECTOR_TONES[hash % CONNECTOR_TONES.length];
++		}
++		function connectorMark(name) {
++			const compact = name.replace(/[^A-Za-z0-9\u4e00-\u9fff]+/g, "");
++			if (compact === "") return "MCP";
++			if (/[\u4e00-\u9fff]/.test(compact[0])) return compact.slice(0, 1);
++			return compact.slice(0, 2).toUpperCase();
++		}
++		function connectorSummary(connector, t) {
++			const described = connector.tools.map((tool) => tool.description.trim()).find((text) => text !== "");
++			if (described !== undefined) return described;
++			return t("connectors.toolCount", { count: connector.tools.length });
++		}
+ 		function isConnector(value) {
+ 			if (value === null || typeof value !== "object") return false;
+ 			const item = value;
+ 			return typeof item.name === "string" && Array.isArray(item.tools) && item.tools.every((tool) => tool !== null && typeof tool === "object" && typeof tool.name === "string" && typeof tool.description === "string");
+ 		}
+-		/** 设置内的 MCP 连接器目录，只暴露名称、工具数和工具说明。 */
++		function ConnectorCard({ connector, t }) {
++			const preview = connector.tools.slice(0, 3);
++			const extra = connector.tools.length - preview.length;
++			return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("article", {
++				className: "dcu-connector",
++				"data-tone": connectorTone(connector.name),
++				children: [
++					/* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {
++						className: "dcu-connector-mark",
++						"aria-hidden": "true",
++						children: connectorMark(connector.name)
++					}),
++					/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
++						className: "dcu-connector-body",
++						children: [
++							/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
++								className: "dcu-connector-id",
++								children: [
++									/* @__PURE__ */ (0, react_jsx_runtime.jsx)("h3", {
++										className: "dcu-connector-name",
++										children: connector.name
++									}),
++									/* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
++										className: "dcu-connector-meta",
++										children: t("connectors.toolCount", { count: connector.tools.length })
++									})
++								]
++							}),
++							/* @__PURE__ */ (0, react_jsx_runtime.jsx)("p", {
++								className: "dcu-connector-desc",
++								title: connectorSummary(connector, t),
++								children: connectorSummary(connector, t)
++							}),
++							/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
++								className: "dcu-connector-tools",
++								children: [preview.map((tool) => /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
++									className: "dcu-connector-chip",
++									title: tool.description === "" ? tool.name : tool.description,
++									children: tool.name
++								}, tool.name)), extra > 0 && /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
++									className: "dcu-connector-chip",
++									children: t("connectors.moreTools", { count: extra })
++								})]
++							})
++						]
++					}),
++					/* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {
++						className: "dcu-connector-action",
++						"aria-hidden": "true",
++						children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.IconLinkOutline16, { size: 14 })
++					})
++				]
++			}, connector.name);
++		}
++		function ConnectorStatus({ children }) {
++			return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
++				className: "dcu-connector-empty",
++				children: [
++					/* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {
++						className: "dcu-connector-empty-mark",
++						"aria-hidden": "true",
++						children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.IconLinkOutline16, { size: 18 })
++					}),
++					children
++				]
++			});
++		}
++		/** 设置内的 MCP 连接器目录：卡片网格只暴露名称、工具数和工具说明。 */
+ 		function ConnectorsSection({ sessionStore, t }) {
+ 			const sessionId = (0, react.useSyncExternalStore)(sessionStore.subscribe, () => sessionStore.getSnapshot().current);
+ 			const [connectors, setConnectors] = (0, react.useState)([]);
+@@ -3937,49 +3990,42 @@ header [data-dcu-title-folder] svg,header [data-dcu-title-more] svg{display:bloc
+ 					controller.abort();
+ 				};
+ 			}, [sessionId]);
++			const catalog = sessionId === void 0 ? /* @__PURE__ */ (0, react_jsx_runtime.jsx)(ConnectorStatus, { children: t("connectors.openSession") }) : state === "loading" ? /* @__PURE__ */ (0, react_jsx_runtime.jsx)(ConnectorStatus, { children: t("connectors.loading") }) : state === "failed" ? /* @__PURE__ */ (0, react_jsx_runtime.jsx)(ConnectorStatus, { children: t("connectors.failed") }) : connectors.length === 0 ? /* @__PURE__ */ (0, react_jsx_runtime.jsx)(ConnectorStatus, { children: t("connectors.empty") }) : /* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {
++				className: "dcu-connector-grid",
++				children: connectors.map((connector) => /* @__PURE__ */ (0, react_jsx_runtime.jsx)(ConnectorCard, {
++					connector,
++					t
++				}, connector.name))
++			});
+ 			return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("section", {
+ 				className: "dcu-connectors",
+ 				"aria-label": t("connectors.title"),
+ 				children: [
+ 					/* @__PURE__ */ (0, react_jsx_runtime.jsx)("style", { children: stylesheet$1 }),
+-					/* @__PURE__ */ (0, react_jsx_runtime.jsx)("h2", { children: t("connectors.title") }),
+-					/* @__PURE__ */ (0, react_jsx_runtime.jsx)("p", { children: t("connectors.description") }),
+-					sessionId === void 0 ? /* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {
+-						className: "dcu-connector-empty",
+-						children: t("connectors.openSession")
+-					}) : state === "loading" ? /* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {
+-						className: "dcu-connector-empty",
+-						children: t("connectors.loading")
+-					}) : state === "failed" ? /* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {
+-						className: "dcu-connector-empty",
+-						children: t("connectors.failed")
+-					}) : /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+-						className: "dcu-connector-list",
+-						children: [connectors.map((connector) => /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("article", {
+-							className: "dcu-connector",
+-							children: [
+-								/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+-									className: "dcu-connector-head",
+-									children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.IconLinkOutline16, { size: 16 }), connector.name]
+-								}),
+-								/* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {
+-									className: "dcu-connector-meta",
+-									children: t("connectors.toolCount", { count: connector.tools.length })
+-								}),
+-								connector.tools.map((tool) => /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+-									className: "dcu-connector-tool",
+-									children: [tool.name, tool.description !== "" && /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", { children: tool.description })]
+-								}, tool.name))
+-							]
+-						}, connector.name)), connectors.length === 0 && /* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {
+-							className: "dcu-connector-empty",
+-							children: t("connectors.empty")
+-						})]
+-					})
++					/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
++						className: "dcu-connectors-hero",
++						children: [
++							/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
++								children: [
++									/* @__PURE__ */ (0, react_jsx_runtime.jsx)("h2", { children: t("connectors.title") }),
++									/* @__PURE__ */ (0, react_jsx_runtime.jsx)("p", {
++										className: "dcu-connectors-lead",
++										children: t("connectors.description")
++									})
++								]
++							}),
++							sessionId !== void 0 && state === "ready" && /* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {
++								className: "dcu-connectors-count",
++								children: t("connectors.available", { count: connectors.length })
++							})
++						]
++					}),
++					catalog
+ 				]
+ 			});
+ 		}
+ 		//#endregion
++		//#endregion
+ 		//#region src/client/locales.ts
+ 		/** 本插件独占的界面文案命名空间。 */
+ 		const NS = "michengai.codexUi";
+@@ -4065,11 +4111,13 @@ header [data-dcu-title-folder] svg,header [data-dcu-title-more] svg{display:bloc
+ 			"sessions.copyId": "复制会话 ID",
+ 			"sessions.copyLink": "复制会话链接",
+ 			"connectors.title": "连接器",
+-			"connectors.description": "显示当前会话可用的 MCP 连接器及其工具，不显示地址、命令或凭证。",
++			"connectors.description": "当前会话可用的 MCP 连接器会以卡片展示名称和工具，不显示地址、命令或凭证。",
+ 			"connectors.openSession": "请先打开一个会话以读取连接器。",
+ 			"connectors.loading": "正在读取连接器…",
+ 			"connectors.failed": "连接器目录暂不可用，请稍后重试。",
+ 			"connectors.toolCount": "{count} 个工具",
++			"connectors.available": "{count} 个可用",
++			"connectors.moreTools": "+{count}",
+ 			"connectors.empty": "当前会话没有可用的 MCP 连接器。",
+ 			"about.nav": "关于",
+ 			"about.title": "Codex UI",
+@@ -4188,11 +4236,13 @@ header [data-dcu-title-folder] svg,header [data-dcu-title-more] svg{display:bloc
+ 			"sessions.copyId": "Copy conversation ID",
+ 			"sessions.copyLink": "Copy conversation link",
+ 			"connectors.title": "Connectors",
+-			"connectors.description": "Shows MCP connectors and tools available to this session without exposing addresses, commands, or credentials.",
++			"connectors.description": "Cards list this conversation's MCP connectors and tools without exposing addresses, commands, or credentials.",
+ 			"connectors.openSession": "Open a conversation to load connectors.",
+ 			"connectors.loading": "Loading connectors…",
+ 			"connectors.failed": "Connectors are unavailable. Try again shortly.",
+ 			"connectors.toolCount": "{count} tools",
++			"connectors.available": "{count} available",
++			"connectors.moreTools": "+{count}",
+ 			"connectors.empty": "This conversation has no available MCP connectors.",
+ 			"about.nav": "About",
+ 			"about.title": "Codex UI",
 diff --git a/dist/index.mjs b/dist/index.mjs
 index 623fe031ba52e9bf8024c510c7b6f1e7ba922976..3d0999f5d5205e5a90644ce104853c34495f565c 100644
 --- a/dist/index.mjs

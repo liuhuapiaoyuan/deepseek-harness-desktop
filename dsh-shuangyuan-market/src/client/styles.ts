@@ -824,6 +824,13 @@ const css = `
   color: var(--dsw-alias-label-primary);
 }
 
+.dshAccountHub {
+  --dsh-account-accent: #b4f04b;
+  --dsh-account-ink: #111111;
+  gap: 22px;
+  container-type: inline-size;
+}
+
 .dshAccountTitle {
   margin: 0;
   font-size: 18px;
@@ -831,9 +838,49 @@ const css = `
   font-weight: 600;
 }
 
+.dshAccountHub .dshAccountTitle {
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.dshAccountHero {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.dshAccountHeroLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.dshAccountHeroLink:hover {
+  color: var(--dsw-alias-label-primary);
+}
+
+.dshAccountHeroLink svg {
+  display: block;
+  transition: transform 140ms ease;
+}
+
+.dshAccountHeroLink:hover svg {
+  transform: translateX(3px);
+}
+
 .dshAccountIntro,
 .dshAccountMeta,
-.dshAccountStatus {
+.dshAccountStatus,
+.dshAccountBio {
   margin: 0;
   color: var(--dsw-alias-label-tertiary);
   font-size: 13px;
@@ -858,58 +905,299 @@ const css = `
   justify-content: flex-end;
 }
 
-.dshAccountProfile {
+.dshAccountBento {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 18px;
+  align-items: stretch;
+}
+
+@container (min-width: 560px) {
+  .dshAccountBento {
+    grid-template-columns: minmax(220px, 0.86fr) minmax(0, 1.14fr);
+    gap: 18px 24px;
+  }
+}
+
+.dshAccountFeature {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  min-width: 0;
+  padding: 22px 20px 18px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 24px;
+  background: var(--dsw-alias-bg-layer-3);
+}
+
+.dshAccountFeatureTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
   gap: 12px;
+  margin-bottom: 18px;
 }
 
 .dshAccountAvatar {
-  width: 40px;
-  height: 40px;
-  border-radius: 20px;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
   object-fit: cover;
 }
 
 .dshAccountAvatarFallback {
   display: grid;
   place-items: center;
-  background: var(--dsw-alias-state-business-tertiary);
+  background: #f3e27a;
+  color: var(--dsh-account-ink, #111);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1;
+  text-transform: lowercase;
+}
+
+.dshAccountVerified {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px 4px 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--dsh-account-accent) 22%, transparent);
+  color: var(--dsw-alias-label-primary);
+  font-size: 11px;
+  line-height: 16px;
   font-weight: 600;
+}
+
+.dshAccountVerified svg {
+  display: block;
+  padding: 2px;
+  border-radius: 50%;
+  background: var(--dsh-account-accent);
+  color: var(--dsh-account-ink);
 }
 
 .dshAccountName {
   margin: 0;
+  font-size: 28px;
+  line-height: 32px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.dshAccountFeature .dshAccountMeta {
+  margin-top: 4px;
+}
+
+.dshAccountBio {
+  margin-top: 10px;
+  max-width: 36ch;
+}
+
+.dshAccountFeatureFoot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 22px;
+}
+
+.dshAccountChip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 60%;
+  padding: 4px 10px;
+  overflow: hidden;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 999px;
+  background: var(--dsw-alias-bg-layer-2);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.dshAccountQuotaMark {
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.dshAccountMeter {
+  display: block;
+  height: 6px;
+  margin-top: 12px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--dsw-alias-border-l1);
+}
+
+.dshAccountMeter > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--dsh-account-accent);
+}
+
+.dshAccountList {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.dshAccountModelGroup {
+  display: contents;
+}
+
+.dshAccountRow,
+.dshAccountRowArrow {
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.dshAccountRow {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto 32px;
+  align-items: center;
+  gap: 10px;
+  min-height: 64px;
+  padding: 10px 8px 10px 6px;
+  border-bottom: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 14px;
+}
+
+.dshAccountRow:last-child {
+  border-bottom-color: transparent;
+}
+
+.dshAccountRow:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.dshAccountRowGlyph {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.dshAccountRowCopy {
+  min-width: 0;
+}
+
+.dshAccountRowCopy strong,
+.dshAccountRowCopy span {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.dshAccountRowCopy strong {
+  font-size: 14px;
+  line-height: 20px;
   font-weight: 600;
 }
 
-.dshAccountFacts {
+.dshAccountRowCopy span {
+  margin-top: 2px;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.dshAccountRowMeta {
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.dshAccountRowArrow {
   display: grid;
-  gap: 8px;
-  margin: 0;
-}
-
-.dshAccountFacts div {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.dshAccountFacts dt {
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
   color: var(--dsw-alias-label-tertiary);
 }
 
-.dshAccountFacts dd {
-  margin: 0;
+.dshAccountRow:hover .dshAccountRowArrow {
+  background: var(--dsh-account-accent);
+  color: var(--dsh-account-ink);
 }
 
-.dshAccountModels {
-  margin: 0;
-  padding-left: 18px;
+a.dshAccountRow {
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
 }
 
-.dshAccountPortal {
-  color: var(--dsw-alias-state-business-primary);
+.dshAccountRow:not(a) .dshAccountRowArrow {
+  opacity: 0.4;
+}
+
+.dshAccountRow:not(a):hover .dshAccountRowArrow {
+  opacity: 1;
+}
+
+.dshAccountLogout {
+  appearance: none;
+  width: 100%;
+  height: 44px;
+  margin-top: 4px;
+  padding: 0 18px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 999px;
+  background: var(--dsw-alias-label-primary);
+  color: var(--dsw-alias-bg-layer-2);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dshAccountLogout:hover {
+  filter: brightness(1.08);
+}
+
+.dshAccountLogout:disabled {
+  cursor: not-allowed;
+  opacity: 0.62;
+}
+
+.dshAccountLogout:focus-visible,
+.dshAccountHeroLink:focus-visible {
+  outline: 2px solid var(--dsh-account-accent);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dshAccountRow,
+  .dshAccountRowArrow,
+  .dshAccountHeroLink svg {
+    transition: none;
+  }
+}
+
+@container (max-width: 420px) {
+  .dshAccountHub .dshAccountTitle,
+  .dshAccountName {
+    font-size: 24px;
+    line-height: 30px;
+  }
+}
+
+a.dshAccountRow:focus-visible {
+  outline: 2px solid var(--dsh-account-accent);
+  outline-offset: 2px;
 }
 `
 

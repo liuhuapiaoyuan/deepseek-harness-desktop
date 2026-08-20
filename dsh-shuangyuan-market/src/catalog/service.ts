@@ -5,8 +5,9 @@ import { parseCatalogSnapshot } from '../contracts/validate.js'
 import type { CatalogAdapter, CatalogHttpClient, CatalogMediaRegistry, LocalSourceRecord, ScopedCatalogCursor } from '../contracts/types.js'
 import type { MarketCatalogSourceResult, MarketSourceView } from '../api-types.js'
 import { DSH_1024STORE_ADAPTER_ID, DSH_1024STORE_KEY, DSH_1024STORE_PROVIDER_ID, dsh1024StoreAdapter, resolveDsh1024StoreEndpoint } from '../adapters/dsh-1024store.js'
-import { dshfindAdapter } from '../adapters/dshfind.js'
+import { DSHFIND_ADAPTER_ID, createDshfindAdapter, dshfindAdapter } from '../adapters/dshfind.js'
 import { standardHttpAdapter } from '../adapters/standard-http.js'
+import { isLoopbackCatalogOrigin } from './dev-catalog.js'
 
 export interface BuiltInProviderDefinition {
   readonly key: string
@@ -25,13 +26,25 @@ export interface BuiltInProviderDefinition {
 
 export const SHUANGYUAN_MARKET_NAME = '双源插件市场'
 
+function builtinCatalogAdapter(): CatalogAdapter {
+  const endpoint = resolveDsh1024StoreEndpoint()
+  if (!isLoopbackCatalogOrigin(new URL(endpoint).origin)) return dsh1024StoreAdapter
+  return createDshfindAdapter({
+    resolveEndpoint: resolveDsh1024StoreEndpoint,
+    interPageDelayMs: 0,
+    listing: 'hub',
+  })
+}
+
+const shuangyuanCatalogAdapter = builtinCatalogAdapter()
+
 export const BUILT_IN_PROVIDERS: readonly BuiltInProviderDefinition[] = [
   {
     key: DSH_1024STORE_KEY,
     name: SHUANGYUAN_MARKET_NAME,
     description: '双源插件市场官方插件目录。目录收录不代表插件经过审核或推荐。',
     providerId: DSH_1024STORE_PROVIDER_ID,
-    adapterId: DSH_1024STORE_ADAPTER_ID,
+    adapterId: shuangyuanCatalogAdapter.adapterId,
     endpoint: resolveDsh1024StoreEndpoint(),
     attribution: {
       name: SHUANGYUAN_MARKET_NAME,
@@ -56,7 +69,10 @@ function withEnvCatalogAddress(provider: BuiltInProviderDefinition): BuiltInProv
 const adapters = new Map<string, CatalogAdapter>([
   [standardHttpAdapter.adapterId, standardHttpAdapter],
   [dsh1024StoreAdapter.adapterId, dsh1024StoreAdapter],
-  [dshfindAdapter.adapterId, dshfindAdapter],
+  [
+    DSHFIND_ADAPTER_ID,
+    shuangyuanCatalogAdapter.adapterId === DSHFIND_ADAPTER_ID ? shuangyuanCatalogAdapter : dshfindAdapter,
+  ],
 ])
 
 const MAX_CATALOG_ITEMS = 10_000

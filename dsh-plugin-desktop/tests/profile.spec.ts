@@ -5,6 +5,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { afterEach, describe, expect, it } from 'vitest'
 import { composeEntries, initProfile, PROFILE_TEMPLATES } from '@deepseek-ai/dsh-app-boot'
 import { DESKTOP_BUILTIN_PLUGINS } from '../src/builtin-plugins.ts'
+import { qianchuanExpertsRoot } from 'dsh-plugin-qianchuan/experts'
 import {
   DESKTOP_PACKAGE_NAME,
   desktopShellModeFromSettings,
@@ -366,6 +367,33 @@ describe('desktop profile composition', {
       id: 'dsh-automation',
       name: '@michengai/dsh-automation',
     }))
+  })
+
+  it('loads Qianchuan expert extraRoots when a Qianchuan Host row is composed', () => {
+    const home = temporaryHome()
+    installBundle(home, 'dsh-plugin-qianchuan', [
+      '- insert:',
+      '    - id: qianchuan',
+      "      name: 'dsh-plugin-qianchuan'",
+      '',
+    ].join('\n'))
+    const prepared = prepareDesktopProfile(
+      undefined,
+      home,
+      'darwin',
+      'desktop',
+      undefined,
+      { brandPlugins: [...DESKTOP_BUILTIN_PLUGINS, 'dsh-plugin-qianchuan'] },
+    )
+    const rows = composeEntries([prepared.patches])
+    expect(rows.find(row => row.id === 'agency-agents')).toEqual({
+      id: 'agency-agents',
+      name: '@michengai/dsh-agency-agents',
+      config: {
+        divisions: ['marketing', 'qianchuan'],
+        extraRoots: [qianchuanExpertsRoot()],
+      },
+    })
   })
 
   it('boots a selected Web profile without overriding its compatibility UI rows', () => {

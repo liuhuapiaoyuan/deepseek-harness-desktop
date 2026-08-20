@@ -139,7 +139,8 @@ describe('account settings section', () => {
     const props = { useStore, actions, t } as unknown as AccountSettingsSectionProps
     render(<AccountSettingsSection {...props} />)
     expect(screen.getByText('Ada')).not.toBeNull()
-    expect(screen.getByText('Plus')).not.toBeNull()
+    expect(screen.getByText(en.accountSignedIn)).not.toBeNull()
+    expect(screen.getAllByText('Plus').length).toBeGreaterThan(0)
     fireEvent.click(screen.getByRole('button', { name: en.accountLogout }))
     await waitFor(() => expect(logoutAccount).toHaveBeenCalled())
   })
@@ -152,8 +153,10 @@ describe('account settings section', () => {
       error={null}
       onLogout={() => {}}
     />)
+    expect(screen.getByText(en.accountHubIntro)).not.toBeNull()
     expect(screen.getByText(en.accountPlan)).not.toBeNull()
     expect(screen.getByText('GPT Test')).not.toBeNull()
+    expect(screen.getByRole('group', { name: en.accountModels })).not.toBeNull()
     expect(screen.getByRole('link', { name: en.accountManagePlan }).getAttribute('href')).toBe(account.portalUrl)
   })
 })

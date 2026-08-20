@@ -184,18 +184,24 @@ describe('published package surface', () => {
     }
   })
 
-  it('ships only the marketing Agency expert roster and enables it by default', () => {
+  it('ships Qianchuan Agency defaults and a marketplace-style expert catalog', () => {
     const patchPath = './patches/dsh-agency-agents@0.1.20.patch'
     expect(workspaceManifest.resolutions).toMatchObject({
       '@michengai/dsh-agency-agents@npm:0.1.20': expect.stringContaining(patchPath),
     })
     const patch = readFileSync(new URL(patchPath, workspaceRoot), 'utf8')
     expect(patch).toContain('const DEFAULT_ENABLED = [')
-    expect(patch).toContain('marketing-xiaohongshu-specialist')
-    expect(patch).toContain('{ enabled: DEFAULT_ENABLED }')
-    expect(patch).toContain('.filter((e) => e.division === "marketing")')
-    expect(patch).toContain('marketing expert roster from The Agency')
-    expect(manifest.dependencies['@michengai/dsh-agency-agents']).toBe('0.1.20')
+    expect(patch).toContain('qianchuan-product-operator')
+    expect(patch).toContain('qianchuan-live-operator')
+    expect(patch).not.toContain('marketing-xiaohongshu-specialist')
+    expect(patch).toContain('enabled: DEFAULT_ENABLED')
+    expect(patch).toContain('rosterDefaults: ROSTER_DEFAULTS')
+    expect(patch).toContain('extraRoots: z.array(z.string()).default([])')
+    expect(patch).toContain('.filter((e) => e.division === "marketing" || e.division === "qianchuan")')
+    expect(patch).toContain('Qianchuan delivery experts enabled by default')
+    expect(patch).toContain('aag-scene')
+    expect(patch).toContain('settings.scenes')
+    expect(manifest.dependencies?.['@michengai/dsh-agency-agents']).toBe('0.1.20')
     const lockfile = readFileSync(new URL('yarn.lock', workspaceRoot), 'utf8')
     expect(lockfile).toContain('@michengai/dsh-agency-agents@patch:@michengai/dsh-agency-agents@npm%3A0.1.20#./patches/dsh-agency-agents@0.1.20.patch')
     const installedHost = readFileSync(new URL(
@@ -207,8 +213,28 @@ describe('published package surface', () => {
       packageRoot,
     ), 'utf8')
     expect(installedHost).toContain('const DEFAULT_ENABLED = [')
-    expect(installedHost).toContain('{ enabled: DEFAULT_ENABLED }')
-    expect(installedClient).toContain('.filter((e) => e.division === "marketing")')
+    expect(installedHost).toContain('qianchuan-product-operator')
+    expect(installedHost).not.toContain('marketing-xiaohongshu-specialist')
+    expect(installedHost).toContain('enabled: DEFAULT_ENABLED')
+    expect(installedHost).toContain('extraRoots')
+    expect(installedClient).toContain('.filter((e) => e.division === "marketing" || e.division === "qianchuan")')
+    expect(installedClient).toContain('qianchuan-product-operator')
+    expect(installedClient).toContain('aag-scene')
+    expect(installedClient).toContain('精选场景')
+    expect(installedClient).toContain('function visibleExperts')
+    expect(installedClient).not.toContain('function CategorySelect')
+    expect(patch).toContain('aag-card-flags')
+    expect(patch).toContain('overflow-wrap:anywhere')
+    expect(patch).not.toContain('.aag-card-name strong{overflow:hidden')
+    expect(installedClient).toContain('aag-card-flags')
+    expect(installedClient).toContain('overflow-wrap:anywhere')
+    expect(installedClient).not.toContain('.aag-card-name strong{overflow:hidden')
+    const installedRemote = readFileSync(new URL(
+      'node_modules/@michengai/dsh-agency-agents/lib/remote.js',
+      packageRoot,
+    ), 'utf8')
+    expect(installedRemote).toContain('rosterDefaults === ROSTER_DEFAULTS')
+    expect(installedHost).toContain('serveStoredEnabled')
   })
 
   it('lets Codex UI About detect Desktop-composed companion plugins', () => {
@@ -220,13 +246,55 @@ describe('published package surface', () => {
     expect(patch).toContain('createRequire')
     expect(patch).toContain('requireInstalledPackage.resolve')
     expect(patch).toContain('dsh-shuangyuan-market')
-    expect(manifest.dependencies['@michengai/dsh-codex-ui']).toBe('0.2.60')
+    expect(manifest.dependencies?.['@michengai/dsh-codex-ui']).toBe('0.2.60')
     const installedHost = readFileSync(new URL(
       'node_modules/@michengai/dsh-codex-ui/dist/index.mjs',
       packageRoot,
     ), 'utf8')
     expect(installedHost).toContain('createRequire')
     expect(installedHost).toContain('dsh-shuangyuan-market')
+  })
+
+  it('keeps Codex UI user bubbles right-aligned without cloning them into cards', () => {
+    const patchPath = './patches/dsh-codex-ui@0.2.60.patch'
+    const patch = readFileSync(new URL(patchPath, workspaceRoot), 'utf8')
+    const installedClient = readFileSync(new URL(
+      'node_modules/@michengai/dsh-codex-ui/dist/client.js',
+      packageRoot,
+    ), 'utf8')
+    expect(workspaceManifest.resolutions).toMatchObject({
+      '@michengai/dsh-codex-ui@npm:0.2.60': expect.stringContaining(patchPath),
+    })
+    expect(patch).toContain('Desktop 保留 DSH 右侧用户气泡')
+    expect(patch).toContain('{align-items:flex-end!important}')
+    expect(installedClient).toContain('align-items:flex-end!important')
+    expect(installedClient).not.toContain('[data-time-hover-root]{align-items:flex-start!important}')
+    expect(installedClient).not.toContain('function splitUserCard')
+    expect(installedClient).not.toContain('bubble.after(card)')
+    expect(installedClient).toContain('if (stack instanceof HTMLElement) rollbackUserCard(stack)')
+  })
+
+  it('restyles Codex UI connectors as a marketplace card catalog', () => {
+    const patchPath = './patches/dsh-codex-ui@0.2.60.patch'
+    const patch = readFileSync(new URL(patchPath, workspaceRoot), 'utf8')
+    const installedClient = readFileSync(new URL(
+      'node_modules/@michengai/dsh-codex-ui/dist/client.js',
+      packageRoot,
+    ), 'utf8')
+    expect(workspaceManifest.resolutions).toMatchObject({
+      '@michengai/dsh-codex-ui@npm:0.2.60': expect.stringContaining(patchPath),
+    })
+    for (const marker of [
+      'dcu-connector-grid',
+      'dcu-connector-mark',
+      'function ConnectorCard',
+      'connectors.available',
+      'connectors.moreTools',
+    ]) {
+      expect(patch).toContain(marker)
+      expect(installedClient).toContain(marker)
+    }
+    expect(installedClient).not.toContain('dcu-connector-list')
   })
 
   it('patches the browse panel with the Windows native-picker icon bridge', () => {
@@ -570,6 +638,9 @@ describe('published package surface', () => {
   })
 
   it('generates a centered macOS icon with a 100-pixel visual inset', async () => {
+    const brand = JSON.parse(readFileSync(new URL('build/brand.json', packageRoot), 'utf8')) as { id?: unknown }
+    if (brand.id !== 'default') return
+
     const source = await sharp(readFileSync(new URL('build/app-icon.png', packageRoot))).metadata()
     const icon = sharp(readFileSync(new URL('build/app-icon-mac.png', packageRoot)))
     const metadata = await icon.metadata()

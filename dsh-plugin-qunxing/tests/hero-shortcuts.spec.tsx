@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
+import { HeroShortcutIcon } from '../src/client/HeroShortcutIcon.js'
 import { HeroShortcuts, type HeroShortcutsProps } from '../src/client/HeroShortcuts.js'
+import { QUNXING_SHORTCUT_ICON_SRC } from '../src/client/shortcut-icons.js'
 import { QUNXING_SHORTCUTS } from '../src/client/shortcuts.js'
 import { zh } from '../src/client/locales.js'
 
@@ -21,12 +23,11 @@ function buttonCopy(button: { props: { children: [unknown, { props: { children: 
 }
 
 describe('qunxing hero shortcuts', () => {
-  it('keeps four commerce starter chips', () => {
+  it('keeps Qianchuan starter chips', () => {
     expect(QUNXING_SHORTCUTS.map(item => item.id)).toEqual([
-      'products',
-      'orders',
-      'inventory',
-      'afterSales',
+      'available',
+      'spend',
+      'campaign',
     ])
   })
 
@@ -51,30 +52,41 @@ describe('qunxing hero shortcuts', () => {
         children: [unknown, { props: { children: [{ props: { children: string } }, { props: { children: string } }] } }]
       }
     }>
-    expect(buttons).toHaveLength(4)
+    expect(buttons).toHaveLength(3)
     expect(buttons.map(button => button.props['data-tone'])).toEqual([
-      'products',
-      'orders',
-      'inventory',
-      'afterSales',
+      'available',
+      'spend',
+      'campaign',
     ])
     expect(buttons.map(button => buttonCopy(button)[0]?.props.children)).toEqual([
-      zh.shortcutProducts,
-      zh.shortcutOrders,
-      zh.shortcutInventory,
-      zh.shortcutAfterSales,
+      zh.shortcutAvailable,
+      zh.shortcutSpend,
+      zh.shortcutCampaign,
     ])
     expect(buttons.map(button => buttonCopy(button)[1]?.props.children)).toEqual([
-      zh.shortcutProductsHint,
-      zh.shortcutOrdersHint,
-      zh.shortcutInventoryHint,
-      zh.shortcutAfterSalesHint,
+      zh.shortcutAvailableHint,
+      zh.shortcutSpendHint,
+      zh.shortcutCampaignHint,
     ])
-    expect(buttons[0]?.props['aria-label']).toBe(`${zh.shortcutProducts}，${zh.shortcutProductsHint}`)
+    expect(buttons[0]?.props['aria-label']).toBe(`${zh.shortcutAvailable}，${zh.shortcutAvailableHint}`)
     expect(buttons.every(button => button.props.type === 'button')).toBe(true)
 
     buttons[0]?.props.onClick()
     expect(setDraft).toHaveBeenCalledTimes(1)
-    expect(setDraft).toHaveBeenCalledWith(zh.shortcutProductsPrompt)
+    expect(setDraft).toHaveBeenCalledWith(zh.shortcutAvailablePrompt)
+  })
+
+  it('paints Grok 3D art on the Qianchuan chips', () => {
+    for (const tone of ['available', 'spend', 'campaign'] as const) {
+      const glyph = HeroShortcutIcon({ tone }) as unknown as {
+        type: string
+        props: { className: string; src: string; alt: string; 'aria-hidden': string }
+      }
+      expect(glyph.type).toBe('img')
+      expect(glyph.props.className).toBe('qunxingShortcutGlyphImg')
+      expect(glyph.props.src).toBe(QUNXING_SHORTCUT_ICON_SRC[tone])
+      expect(glyph.props.alt).toBe('')
+      expect(glyph.props['aria-hidden']).toBe('true')
+    }
   })
 })

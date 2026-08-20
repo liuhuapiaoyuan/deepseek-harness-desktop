@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Button } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { PropsLocale, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots'
 import { loginAccount, logoutAccount, readAccountSession } from './api.js'
 import { accountErrorCopy } from './account-errors.js'
 import { AccountLoginForm } from './AccountLoginForm.js'
 import { viewFromSession, type createAccountViewStore } from './account-store.js'
-import type { MarketAccountSnapshot } from '../api-types.js'
+import type { MarketAccountModel, MarketAccountSnapshot } from '../api-types.js'
 
 export type AccountSettingsSectionProps =
   PropsRuntime<'settings.section'>
@@ -51,7 +50,7 @@ export function AccountSettingsSection({ useStore, actions, t }: AccountSettings
 
   if (status === 'signed-out') {
     return (
-      <section className="dshAccountSection">
+      <section className="dshAccountSection dshAccountHub">
         {configured ? (
           <AccountLoginForm
             title={t('accountNav')}
@@ -133,42 +132,138 @@ export function AccountProfilePanel({
   error: string | null
   onLogout: () => void
 }): ReactNode {
+  const displayName = account.user.nickname || account.user.name || account.user.username
+  const initial = account.user.name.slice(0, 1) || account.user.username.slice(0, 1) || '?'
+  const planName = account.plan.name || t('accountPlanUnknown')
+  const quotaMax = account.plan.creditQuota || account.wallet.periodQuota
+  const quotaLabel = `${account.wallet.balance} / ${quotaMax}`
+  const quotaRatio = quotaMax > 0 ? Math.min(1, Math.max(0, account.wallet.balance / quotaMax)) : 0
+
   return (
-    <section className="dshAccountSection">
-      <h2 className="dshAccountTitle">{t('accountNav')}</h2>
-      <div className="dshAccountProfile">
-        {account.user.avatar.length > 0
-          ? <img className="dshAccountAvatar" src={account.user.avatar} alt="" />
-          : <span className="dshAccountAvatar dshAccountAvatarFallback" aria-hidden="true">{account.user.name.slice(0, 1) || account.user.username.slice(0, 1) || '?'}</span>}
-        <div>
-          <p className="dshAccountName">{account.user.nickname || account.user.name || account.user.username}</p>
+    <section className="dshAccountSection dshAccountHub">
+      <header className="dshAccountHero">
+        <h2 className="dshAccountTitle">{t('accountNav')}</h2>
+        <p className="dshAccountIntro">{t('accountHubIntro')}</p>
+        {account.portalUrl.length > 0 ? (
+          <a className="dshAccountHeroLink" href={account.portalUrl} target="_blank" rel="noreferrer">
+            {t('accountManagePlan')}
+            <HubArrow />
+          </a>
+        ) : null}
+      </header>
+
+      <div className="dshAccountBento">
+        <article className="dshAccountFeature">
+          <div className="dshAccountFeatureTop">
+            {account.user.avatar.length > 0
+              ? <img className="dshAccountAvatar" src={account.user.avatar} alt="" />
+              : <span className="dshAccountAvatar dshAccountAvatarFallback" aria-hidden="true">{initial}</span>}
+            <span className="dshAccountVerified">
+              <HubCheck />
+              {t('accountSignedIn')}
+            </span>
+          </div>
+          <h3 className="dshAccountName">{displayName}</h3>
           <p className="dshAccountMeta">{account.user.username}</p>
+          {account.user.email.length > 0 ? <p className="dshAccountBio">{account.user.email}</p> : null}
+          <div className="dshAccountFeatureFoot">
+            <span className="dshAccountChip">{planName}</span>
+            <span className="dshAccountQuotaMark">{quotaLabel}</span>
+          </div>
+          <div
+            className="dshAccountMeter"
+            role="meter"
+            aria-label={t('accountQuota')}
+            aria-valuemin={0}
+            aria-valuemax={quotaMax}
+            aria-valuenow={account.wallet.balance}
+          >
+            <span style={{ width: `${Math.round(quotaRatio * 100)}%` }} />
+          </div>
+        </article>
+
+        <div className="dshAccountList">
+          <AccountFactRow
+            glyph={planName.slice(0, 1) || 'P'}
+            label={t('accountPlan')}
+            value={planName}
+            {...(account.plan.period.length > 0 ? { meta: account.plan.period } : {})}
+            {...(account.portalUrl.length > 0 ? { href: account.portalUrl } : {})}
+          />
+          <AccountFactRow
+            glyph="%"
+            label={t('accountQuota')}
+            value={quotaLabel}
+          />
+          {account.models.length > 0 ? (
+            <div className="dshAccountModelGroup" role="group" aria-label={t('accountModels')}>
+              {account.models.map(model => (
+                <AccountFactRow
+                  key={model.id}
+                  glyph={modelGlyph(model)}
+                  label={model.name}
+                  meta={model.modality}
+                />
+              ))}
+            </div>
+          ) : null}
         </div>
       </div>
-      <dl className="dshAccountFacts">
-        <div>
-          <dt>{t('accountPlan')}</dt>
-          <dd>{account.plan.name || t('accountPlanUnknown')}</dd>
-        </div>
-        <div>
-          <dt>{t('accountQuota')}</dt>
-          <dd>{`${account.wallet.balance} / ${account.plan.creditQuota || account.wallet.periodQuota}`}</dd>
-        </div>
-      </dl>
-      {account.models.length > 0 ? (
-        <ul className="dshAccountModels">
-          {account.models.map(model => (
-            <li key={model.id}>{model.name}</li>
-          ))}
-        </ul>
-      ) : null}
-      {account.portalUrl.length > 0 ? (
-        <a className="dshAccountPortal" href={account.portalUrl} target="_blank" rel="noreferrer">{t('accountManagePlan')}</a>
-      ) : null}
+
       {error === null ? null : <p className="dshAccountError" role="alert">{error}</p>}
-      <Button variant="primary" type="button" disabled={busy} onClick={onLogout}>
+      <button className="dshAccountLogout" type="button" disabled={busy} onClick={onLogout}>
         {busy ? t('accountSigningOut') : t('accountLogout')}
-      </Button>
+      </button>
     </section>
+  )
+}
+
+function AccountFactRow({
+  glyph,
+  label,
+  value,
+  meta,
+  href,
+}: {
+  glyph: string
+  label: string
+  value?: string
+  meta?: string
+  href?: string
+}): ReactNode {
+  const inner = (
+    <>
+      <span className="dshAccountRowGlyph" aria-hidden="true">{glyph}</span>
+      <div className="dshAccountRowCopy">
+        <strong>{label}</strong>
+        {value === undefined || value.length === 0 ? null : <span>{value}</span>}
+      </div>
+      {meta !== undefined && meta.length > 0 ? <span className="dshAccountRowMeta">{meta}</span> : null}
+      <span className="dshAccountRowArrow" aria-hidden="true"><HubArrow /></span>
+    </>
+  )
+  if (href !== undefined && href.length > 0) {
+    return <a className="dshAccountRow" href={href} target="_blank" rel="noreferrer">{inner}</a>
+  }
+  return <div className="dshAccountRow">{inner}</div>
+}
+
+function modelGlyph(model: MarketAccountModel): string {
+  return model.name.slice(0, 1) || model.id.slice(0, 1) || '?'
+}
+
+function HubArrow(): ReactNode {
+  return (
+    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+      <path d="M6 3.5 11 8l-5 4.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+function HubCheck(): ReactNode {
+  return (
+    <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+      <path d="M3.5 8.2 6.6 11.2 12.5 4.8" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   )
 }

@@ -10,7 +10,6 @@ export const DSHFIND_HOSTNAME = 'api.dshfind.com'
 export const DSHFIND_PROVIDER_ID = 'com.dshfind.catalog'
 export const DSHFIND_ADAPTER_ID = 'market.dshfind-v1'
 
-const DSHFIND_ORIGIN = `https://${DSHFIND_HOSTNAME}`
 const DSHFIND_PAGE_SIZE = 100
 const MAX_DSHFIND_ITEMS = 10_000
 const MAX_DSHFIND_PAGES = 100
@@ -30,15 +29,15 @@ interface DshfindRawPage {
   readonly perPage: number
   readonly total: number
   readonly totalPages: number
-  readonly dataVersion: string
-  readonly asOf: string
+  readonly dataVersion?: string
+  readonly asOf?: string
 }
 
 interface DshfindDatasetIdentity {
   readonly total: number
   readonly totalPages: number
-  readonly dataVersion: string
-  readonly asOf: string
+  readonly dataVersion?: string
+  readonly asOf?: string
   readonly finalUrl: string
 }
 
@@ -46,6 +45,10 @@ export interface DshfindAdapterOptions {
   /** Keep the anonymous production client below dshfind's documented 30/minute quota. */
   readonly interPageDelayMs?: number
   readonly now?: () => Date
+  /** Listing URL. Defaults to the compiled dshfind origin. */
+  readonly resolveEndpoint?: () => string
+  /** Hub listings use offset/limit pages; omit this for the compiled dshfind REST dialect. */
+  readonly listing?: 'dshfind' | 'hub'
 }
 
 function record(value: unknown): Record<string, unknown> | undefined {
@@ -76,20 +79,25 @@ function plainText(value: unknown, maxLength: number, allowEmpty = false): strin
   return value
 }
 
-function assertFinalOrigin(value: string): string {
+function assertFinalOrigin(value: string, expected: string): string {
   let url: URL
   try {
     url = new URL(value)
   } catch {
     throw new Error('dshfind final URL is invalid')
   }
-  if (url.origin !== DSHFIND_ORIGIN) {
+  if (url.origin !== expected) {
     throw new Error('dshfind response changed the reviewed provider origin')
   }
   return url.href
 }
 
-function parseRawPage(value: unknown, expectedPage: number): DshfindRawPage {
+function isHubListing(listing: DshfindAdapterOptions['listing']): boolean {
+  return listing === 'hub'
+}
+
+function parseRawPage(value: unknown, expectedPage: number, hub: boolean): DshfindRawPage {
+  if (hub) return parseHubPage(value, expectedPage)
   const raw = record(value)
   if (raw === undefined || !Array.isArray(raw.data)) throw new Error('dshfind response is invalid')
 
@@ -128,13 +136,48 @@ function parseRawPage(value: unknown, expectedPage: number): DshfindRawPage {
   }
 }
 
+function parseHubPage(value: unknown, expectedPage: number): DshfindRawPage {
+  const raw = record(value)
+  if (raw === undefined || !Array.isArray(raw.items)) throw new Error('dshfind response is invalid')
+
+  const offset = safeInteger(raw.offset, 'offset')
+  const limit = safeInteger(raw.limit, 'limit', 1)
+  const total = safeInteger(raw.total, 'total')
+  if (offset !== (expectedPage - 1) * DSHFIND_PAGE_SIZE) {
+    throw new Error('dshfind response page did not match the request')
+  }
+  if (limit !== DSHFIND_PAGE_SIZE) throw new Error('dshfind response changed the requested page size')
+  if (total > MAX_DSHFIND_ITEMS) throw new Error('dshfind catalog exceeded the item limit')
+
+  const totalPages = total === 0 ? 0 : Math.ceil(total / DSHFIND_PAGE_SIZE)
+  if (totalPages > MAX_DSHFIND_PAGES) throw new Error('dshfind catalog exceeded the page limit')
+  if (totalPages > 0 && expectedPage > totalPages) throw new Error('dshfind response page exceeded total_pages')
+  const expectedItems = totalPages === 0
+    ? 0
+    : expectedPage < totalPages
+      ? DSHFIND_PAGE_SIZE
+      : total - (expectedPage - 1) * DSHFIND_PAGE_SIZE
+  if (raw.items.length !== expectedItems || raw.items.length > DSHFIND_PAGE_SIZE) {
+    throw new Error('dshfind response item count did not match its page metadata')
+  }
+
+  return {
+    data: raw.items,
+    page: expectedPage,
+    perPage: limit,
+    total,
+    totalPages,
+  }
+}
+
 function repositoryFromItem(raw: Record<string, unknown>): {
   readonly repository: NonNullable<CatalogItem['repository']>
   readonly owner: string
 } | undefined {
-  if (typeof raw.repository_url !== 'string') return undefined
+  const repositoryUrl = raw.repository_url ?? raw.repositoryUrl
+  if (typeof repositoryUrl !== 'string') return undefined
   try {
-    const supplied = new URL(raw.repository_url)
+    const supplied = new URL(repositoryUrl)
     const segments = supplied.pathname.split('/').filter(Boolean)
     if (
       supplied.protocol !== 'https:'
@@ -149,7 +192,8 @@ function repositoryFromItem(raw: Record<string, unknown>): {
     const repositoryName = segments[1]!.replace(/\.git$/iu, '')
     if (!GITHUB_OWNER_PATTERN.test(owner) || !GITHUB_REPOSITORY_PATTERN.test(repositoryName)) return undefined
 
-    const fullName = typeof raw.full_name === 'string' ? raw.full_name.split('/') : []
+    const fullNameValue = raw.full_name ?? raw.fullName ?? raw.id
+    const fullName = typeof fullNameValue === 'string' ? fullNameValue.split('/') : []
     if (
       fullName.length !== 2
       || fullName[0]!.toLowerCase() !== owner.toLowerCase()
@@ -188,7 +232,7 @@ function normalizeItem(value: unknown, context: CatalogFetchContext): CatalogIte
   // The normalized v1 contract cannot carry dshfind's risk warning. Omitting
   // an explicitly risky item is safer than displaying it without that warning.
   if (raw.is_risky === true) return undefined
-  const id = plainText(raw.full_name, 160)
+  const id = plainText(raw.full_name, 160) ?? plainText(raw.fullName, 160) ?? plainText(raw.id, 160)
   const name = plainText(raw.name, 120)
   if (id === undefined || name === undefined || !IDENTIFIER_PATTERN.test(id)) return undefined
   const identity = repositoryFromItem(raw)
@@ -200,13 +244,14 @@ function normalizeItem(value: unknown, context: CatalogFetchContext): CatalogIte
   const category = typeof raw.category === 'string' && CATEGORY_PATTERN.test(raw.category)
     ? raw.category
     : undefined
-  const itemKeywords = keywords(raw.tags, raw.language)
+  const itemKeywords = keywords(raw.tags ?? raw.topics, category === undefined ? raw.category : raw.language)
   const suppliedOwner = plainText(raw.owner, 120)
   const owner = suppliedOwner?.toLowerCase() === identity.owner.toLowerCase()
     ? suppliedOwner
     : identity.owner
-  const pushedAt = typeof raw.pushed_at === 'string' && Number.isFinite(Date.parse(raw.pushed_at))
-    ? new Date(Date.parse(raw.pushed_at)).toISOString()
+  const pushedValue = raw.pushed_at ?? raw.pushedAt ?? raw.catalogAddedAt
+  const pushedAt = typeof pushedValue === 'string' && Number.isFinite(Date.parse(pushedValue))
+    ? new Date(Date.parse(pushedValue)).toISOString()
     : undefined
 
   return {
@@ -251,12 +296,34 @@ function waitForNextPage(delayMs: number, signal: AbortSignal): Promise<void> {
   })
 }
 
-function pageUrl(page: number, dataVersion?: string): string {
-  const url = new URL(DSHFIND_ENDPOINT)
+function pageUrl(endpoint: string, page: number, hub: boolean, dataVersion?: string): string {
+  const url = new URL(endpoint)
+  if (hub) {
+    url.searchParams.set('offset', String((page - 1) * DSHFIND_PAGE_SIZE))
+    url.searchParams.set('limit', String(DSHFIND_PAGE_SIZE))
+    return url.href
+  }
   url.searchParams.set('page', String(page))
   url.searchParams.set('per_page', String(DSHFIND_PAGE_SIZE))
   if (dataVersion !== undefined) url.searchParams.set('data_version', dataVersion)
   return url.href
+}
+
+function snapshotSource(
+  dataset: DshfindDatasetIdentity,
+  context: CatalogFetchContext,
+  fetchedAt: string,
+): CatalogSnapshot['source'] {
+  return {
+    sourceRecordId: context.source.sourceRecordId,
+    providerId: context.source.providerId,
+    adapterId: context.source.adapterId,
+    registrationKind: context.source.registrationKind,
+    fetchedAt,
+    finalUrl: dataset.finalUrl,
+    ...(dataset.asOf === undefined ? {} : { providerGeneratedAt: dataset.asOf }),
+    ...(dataset.dataVersion === undefined ? {} : { providerRevision: dataset.dataVersion }),
+  }
 }
 
 function buildSnapshots(
@@ -269,16 +336,7 @@ function buildSnapshots(
   for (let offset = 0; offset < items.length; offset += DSHFIND_PAGE_SIZE) {
     snapshots.push(parseCatalogSnapshot({
       schemaVersion: '1.0.0',
-      source: {
-        sourceRecordId: context.source.sourceRecordId,
-        providerId: context.source.providerId,
-        adapterId: context.source.adapterId,
-        registrationKind: context.source.registrationKind,
-        fetchedAt,
-        finalUrl: dataset.finalUrl,
-        providerGeneratedAt: dataset.asOf,
-        providerRevision: dataset.dataVersion,
-      },
+      source: snapshotSource(dataset, context, fetchedAt),
       items: items.slice(offset, offset + DSHFIND_PAGE_SIZE),
       page: { total: items.length },
     }))
@@ -286,16 +344,7 @@ function buildSnapshots(
   if (snapshots.length === 0) {
     snapshots.push(parseCatalogSnapshot({
       schemaVersion: '1.0.0',
-      source: {
-        sourceRecordId: context.source.sourceRecordId,
-        providerId: context.source.providerId,
-        adapterId: context.source.adapterId,
-        registrationKind: context.source.registrationKind,
-        fetchedAt,
-        finalUrl: dataset.finalUrl,
-        providerGeneratedAt: dataset.asOf,
-        providerRevision: dataset.dataVersion,
-      },
+      source: snapshotSource(dataset, context, fetchedAt),
       items: [],
       page: { total: 0 },
     }))
@@ -359,31 +408,35 @@ export function createDshfindAdapter(options: DshfindAdapterOptions = {}): Catal
     throw new TypeError('invalid dshfind inter-page delay')
   }
   const now = options.now ?? (() => new Date())
+  const resolveEndpoint = options.resolveEndpoint ?? (() => DSHFIND_ENDPOINT)
+  const hub = isHubListing(options.listing)
 
   const scanCatalog: NonNullable<CatalogAdapter['scanCatalog']> = async (_query, context) => {
     const items: CatalogItem[] = []
     const seen = new Set<string>()
     let dataset: DshfindDatasetIdentity | undefined
     let expectedPage = 1
+    const endpoint = resolveEndpoint()
+    const origin = new URL(endpoint).origin
 
     while (true) {
       context.signal.throwIfAborted()
       const response = await context.http.getJson(
-        pageUrl(expectedPage, dataset?.dataVersion),
+        pageUrl(endpoint, expectedPage, hub, dataset?.dataVersion),
         context.signal,
-        { allowedOrigin: DSHFIND_ORIGIN },
+        { allowedOrigin: origin },
       )
       context.signal.throwIfAborted()
-      const finalUrl = assertFinalOrigin(response.finalUrl)
-      const page = parseRawPage(response.value, expectedPage)
+      const finalUrl = assertFinalOrigin(response.finalUrl, origin)
+      const page = parseRawPage(response.value, expectedPage, hub)
 
       if (dataset === undefined) {
         dataset = {
           total: page.total,
           totalPages: page.totalPages,
-          dataVersion: page.dataVersion,
-          asOf: page.asOf,
           finalUrl,
+          ...(page.dataVersion === undefined ? {} : { dataVersion: page.dataVersion }),
+          ...(page.asOf === undefined ? {} : { asOf: page.asOf }),
         }
       } else if (
         page.total !== dataset.total
@@ -396,7 +449,9 @@ export function createDshfindAdapter(options: DshfindAdapterOptions = {}): Catal
 
       for (const rawItem of page.data) {
         const raw = record(rawItem)
-        const rawId = raw === undefined ? undefined : plainText(raw.full_name, 160)
+        const rawId = raw === undefined
+          ? undefined
+          : plainText(raw.full_name, 160) ?? plainText(raw.fullName, 160) ?? plainText(raw.id, 160)
         if (rawId !== undefined && IDENTIFIER_PATTERN.test(rawId)) {
           const duplicateKey = rawId.toLocaleLowerCase('en-US')
           if (seen.has(duplicateKey)) throw new Error('dshfind catalog contains duplicate item IDs')

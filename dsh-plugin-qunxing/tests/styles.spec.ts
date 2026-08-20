@@ -10,8 +10,32 @@ import {
   QUNXING_CYAN_DEEP,
   QUNXING_NAVY,
 } from '../src/client/tokens.js'
+import {
+  SCENE_MASCOT_GOLD,
+  SCENE_MASCOT_MINT,
+  SCENE_MASCOT_SKY,
+} from '../src/client/scene-mascots.js'
 import { STYLE_PLUGIN, installQunxingStyles } from '../src/client/styles.js'
 import { apply } from '../src/client/index.js'
+
+function pngHasTransparency(cssUrl: string): boolean {
+  const match = /data:image\/png;base64,([^")]+)/.exec(cssUrl)
+  expect(match?.[1]).toBeTruthy()
+  const bytes = Buffer.from(match?.[1] ?? '', 'base64')
+  expect(bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))).toBe(true)
+  const colorType = bytes[25] ?? -1
+  if (colorType === 4 || colorType === 6) return true
+  if (colorType !== 3) return false
+  let offset = 8
+  while (offset + 8 <= bytes.length) {
+    const length = bytes.readUInt32BE(offset)
+    const type = bytes.subarray(offset + 4, offset + 8).toString('latin1')
+    if (type === 'tRNS') return length > 0
+    if (type === 'IEND') break
+    offset += 12 + length
+  }
+  return false
+}
 
 afterEach(() => {
   document.head.replaceChildren()
@@ -38,18 +62,31 @@ describe('qunxing stylesheet installer', () => {
     expect(style?.textContent).toContain(QUNXING_CHIP_PEACH)
     expect(style?.textContent).toContain('.qunxingShortcutTitle')
     expect(style?.textContent).toContain('.qunxingShortcutHint')
+    expect(style?.textContent).toContain('.qunxingShortcutGlyphImg')
     expect(style?.textContent).toContain('[data-tone="products"]')
+    expect(style?.textContent).toContain('[data-tone="available"]')
+    expect(style?.textContent).toContain('[data-tone="spend"]')
+    expect(style?.textContent).toContain('[data-tone="campaign"]')
     expect(style?.textContent).toContain('.qunxingShopSection')
     expect(style?.textContent).toContain('.qunxingShopGuide')
     expect(style?.textContent).toContain('.qunxingShopForm')
     expect(style?.textContent).toContain('.qunxingShopBinding')
     expect(style?.textContent).toContain('--qunxing-ocean-well')
-    expect(style?.textContent).toContain('.qunxingAbout')
-    expect(style?.textContent).toContain('.qunxingAboutFeatures')
     expect(style?.textContent).toContain('[data-qunxing-skin] .dcu-about > h2')
+    expect(style?.textContent).toContain('[data-qunxing-skin] .dcu-connector[data-tone="cyan"]')
+    expect(style?.textContent).toContain('--dcu-connector-tint: var(--qunxing-cyan)')
     expect(style?.textContent).toContain('var(--qunxing-ui-about-title)')
     expect(style?.textContent).toContain('var(--qunxing-ui-about-dependency-ui)')
     expect(style?.textContent).toContain('data:image/svg+xml')
+    expect(style?.textContent).toContain('data:image/png;base64,')
+    expect(style?.textContent).toContain('.aag-scene-cover::after')
+    expect(style?.textContent).toContain('.aag-scene[data-tone="sky"] .aag-scene-cover::after')
+    expect(style?.textContent).toContain('.aag-scene[data-tone="gold"] .aag-scene-cover::after')
+    expect(style?.textContent).toContain('.aag-scene[data-tone="mint"] .aag-scene-cover::after')
+    expect(style?.textContent).toContain('qunxingSceneFloat')
+    expect(pngHasTransparency(SCENE_MASCOT_SKY)).toBe(true)
+    expect(pngHasTransparency(SCENE_MASCOT_GOLD)).toBe(true)
+    expect(pngHasTransparency(SCENE_MASCOT_MINT)).toBe(true)
     expect(style?.textContent).not.toContain('.qunxingBrandMark')
 
     dispose()
@@ -92,7 +129,6 @@ describe('qunxing stylesheet installer', () => {
     expect(injections).toEqual([
       'shell.overlay',
       'conversation.input.dock',
-      'settings.section',
       'settings.section',
     ])
     expect(document.querySelector(`style[data-plugin="${STYLE_PLUGIN}"]`)).not.toBeNull()

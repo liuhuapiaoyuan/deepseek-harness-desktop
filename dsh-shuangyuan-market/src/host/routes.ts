@@ -24,12 +24,12 @@ import {
 } from '../network/restricted-http.js'
 import {
   DSH_1024STORE_ADAPTER_ID,
-  DSH_1024STORE_ENDPOINT,
   DSH_1024STORE_HOSTNAME,
   resolveDsh1024StoreEndpoint,
 } from '../adapters/dsh-1024store.js'
 import { DSHFIND_ADAPTER_ID, DSHFIND_HOSTNAME } from '../adapters/dshfind.js'
 import { assertStandardSourceTrustRoot } from '../adapters/standard-http.js'
+import { isLoopbackCatalogOrigin } from '../catalog/dev-catalog.js'
 import { BUILT_IN_PROVIDERS, DefaultCatalogService, type CatalogFetchScope, type CatalogFullIndex } from '../catalog/service.js'
 import { PackedCatalogSourceStore, SettingsCatalogSourceStore, type MarketSettingsDocument } from '../catalog/source-store.js'
 import type { CatalogSourceStore } from '../contracts/types.js'
@@ -118,23 +118,25 @@ const MAX_BODY_BYTES = 16 * 1024
 // headroom without relaxing the 2 MiB default used by user-added sources.
 const MAX_DSH_1024STORE_BODY_BYTES = 16 * 1024 * 1024
 
-const dshfindHttpClient = createCachedCatalogHttpClient(
-  createRestrictedHttpClient({
-    // This exact hostname is compiled into the reviewed adapter. User-added
-    // source hostnames must never inherit this local-proxy exception.
-    syntheticProxyHostnames: [DSHFIND_HOSTNAME],
-  }),
-)
-
 function catalogHttpClientFor1024Store(): CatalogHttpClient {
   const endpoint = resolveDsh1024StoreEndpoint()
   const origin = new URL(endpoint).origin
-  const loopback = origin !== new URL(DSH_1024STORE_ENDPOINT).origin
+  const loopback = isLoopbackCatalogOrigin(origin)
   return createCachedCatalogHttpClient(
     createRestrictedHttpClient({
       syntheticProxyHostnames: loopback ? [] : [DSH_1024STORE_HOSTNAME],
       maxBodyBytes: MAX_DSH_1024STORE_BODY_BYTES,
       ...(loopback ? { loopbackOrigins: [origin] } : {}),
+    }),
+  )
+}
+
+function catalogHttpClientForDshfind(): CatalogHttpClient {
+  const origin = new URL(resolveDsh1024StoreEndpoint()).origin
+  if (isLoopbackCatalogOrigin(origin)) return catalogHttpClientFor1024Store()
+  return createCachedCatalogHttpClient(
+    createRestrictedHttpClient({
+      syntheticProxyHostnames: [DSHFIND_HOSTNAME],
     }),
   )
 }
@@ -718,7 +720,7 @@ export function registerMarketRoutes(
   const service = new DefaultCatalogService(store, restrictedHttpClient, {
     adapterHttpClients: new Map([
       [DSH_1024STORE_ADAPTER_ID, catalogHttpClientFor1024Store()],
-      [DSHFIND_ADAPTER_ID, dshfindHttpClient],
+      [DSHFIND_ADAPTER_ID, catalogHttpClientForDshfind()],
     ]),
     media,
     observeSnapshot: snapshot => installProvider?.get()?.observeCatalog(snapshot),
