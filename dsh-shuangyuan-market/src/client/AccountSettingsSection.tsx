@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { PropsLocale, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots'
-import { loginAccount, logoutAccount, readAccountSession } from './api.js'
+import { loginAccount, logoutAccount, readAccountSession, refreshAccount } from './api.js'
 import { accountErrorCopy } from './account-errors.js'
 import { AccountLoginForm } from './AccountLoginForm.js'
 import { viewFromSession, type createAccountViewStore } from './account-store.js'
@@ -35,6 +35,19 @@ export function AccountSettingsSection({ useStore, actions, t }: AccountSettings
           error: accountErrorCopy(cause, t),
           account: null,
         })
+      },
+    )
+    return () => { controller.abort() }
+  }, [actions, status, t])
+
+  useEffect(() => {
+    if (status !== 'signed-in') return
+    const controller = new AbortController()
+    void refreshAccount(controller.signal).then(
+      session => { actions.replace(viewFromSession(session)) },
+      cause => {
+        if (controller.signal.aborted) return
+        setError(accountErrorCopy(cause, t))
       },
     )
     return () => { controller.abort() }
@@ -211,9 +224,11 @@ export function AccountProfilePanel({
       </div>
 
       {error === null ? null : <p className="dshAccountError" role="alert">{error}</p>}
-      <button className="dshAccountLogout" type="button" disabled={busy} onClick={onLogout}>
-        {busy ? t('accountSigningOut') : t('accountLogout')}
-      </button>
+      <div className="dshAccountLogoutRow">
+        <button className="dshAccountLogout" type="button" disabled={busy} onClick={onLogout}>
+          {busy ? t('accountSigningOut') : t('accountLogout')}
+        </button>
+      </div>
     </section>
   )
 }

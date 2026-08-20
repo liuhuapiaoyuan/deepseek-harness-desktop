@@ -55,8 +55,15 @@ describe('qunxing stylesheet installer', () => {
     expect(style?.textContent).toContain(`[data-slot="sidebar"] svg[viewBox="${OFFICIAL_WORDMARK_VIEWBOX}"]`)
     expect(style?.textContent).toContain(`[data-slot="sidebar"] button:has(> svg[viewBox="${OFFICIAL_WORDMARK_VIEWBOX}"])::before`)
     expect(style?.textContent).toContain(`[data-phase="hero"] svg[viewBox="${OFFICIAL_FISH_VIEWBOX}"]`)
+    expect(style?.textContent).toContain(
+      `[data-phase="hero"] span:has(svg[viewBox="${OFFICIAL_FISH_VIEWBOX}"]) + span`,
+    )
+    expect(style?.textContent).not.toContain(
+      `[data-phase="hero"] span:has(> svg[viewBox="${OFFICIAL_FISH_VIEWBOX}"])`,
+    )
     expect(style?.textContent).toContain('var(--qunxing-headline)')
     expect(style?.textContent).toContain('var(--qunxing-badge)')
+    expect(style?.textContent).toContain('--qunxing-headline: "群兴Agent"')
     expect(style?.textContent).toContain('.qunxingShortcuts')
     expect(style?.textContent).toContain('.qunxingShortcut')
     expect(style?.textContent).toContain(QUNXING_CHIP_PEACH)

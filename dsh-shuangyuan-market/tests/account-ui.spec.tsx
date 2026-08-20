@@ -12,7 +12,7 @@ import {
   viewFromSession,
   type AccountViewState,
 } from '../src/client/account-store.js'
-import { loginAccount, logoutAccount, readAccountSession } from '../src/client/api.js'
+import { loginAccount, logoutAccount, readAccountSession, refreshAccount } from '../src/client/api.js'
 import { en } from '../src/client/locales.js'
 
 vi.mock('../src/client/api.js', () => ({
@@ -135,6 +135,7 @@ describe('settings slot suppressor', () => {
 describe('account settings section', () => {
   it('shows user, plan, and a sign-out action when signed in', async () => {
     const { useStore, actions } = bindAccountStore(viewFromSession({ loggedIn: true, configured: true, account }))
+    vi.mocked(refreshAccount).mockResolvedValue({ loggedIn: true, configured: true, account })
     vi.mocked(logoutAccount).mockResolvedValue({ loggedIn: false, configured: true })
     const props = { useStore, actions, t } as unknown as AccountSettingsSectionProps
     render(<AccountSettingsSection {...props} />)
@@ -143,6 +144,20 @@ describe('account settings section', () => {
     expect(screen.getAllByText('Plus').length).toBeGreaterThan(0)
     fireEvent.click(screen.getByRole('button', { name: en.accountLogout }))
     await waitFor(() => expect(logoutAccount).toHaveBeenCalled())
+  })
+
+  it('refreshes quota from the cloud each time the signed-in section opens', async () => {
+    const fresh = {
+      ...account,
+      wallet: { balance: 42, periodQuota: 1000, resetAt: '' },
+    }
+    const { useStore, actions } = bindAccountStore(viewFromSession({ loggedIn: true, configured: true, account }))
+    vi.mocked(refreshAccount).mockResolvedValue({ loggedIn: true, configured: true, account: fresh })
+    const props = { useStore, actions, t } as unknown as AccountSettingsSectionProps
+    render(<AccountSettingsSection {...props} />)
+    expect(screen.getAllByText('80 / 1000').length).toBeGreaterThan(0)
+    await waitFor(() => expect(refreshAccount).toHaveBeenCalled())
+    await waitFor(() => expect(screen.getAllByText('42 / 1000').length).toBeGreaterThan(0))
   })
 
   it('exposes profile facts through the presentational panel', () => {

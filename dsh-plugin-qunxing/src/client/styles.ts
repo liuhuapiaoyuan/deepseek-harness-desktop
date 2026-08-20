@@ -41,7 +41,7 @@ const css = `
   --qunxing-cyan-deep: ${QUNXING_CYAN_DEEP};
   --qunxing-navy: ${QUNXING_NAVY};
   --qunxing-wordmark: "群兴电商Agent";
-  --qunxing-headline: "群兴电商Agent";
+  --qunxing-headline: "群兴Agent";
   --qunxing-badge: "电商版";
   --qunxing-mark: "兴";
   --qunxing-radius: 16px;
@@ -122,22 +122,24 @@ const css = `
   display: none !important;
 }
 
-[data-phase="hero"] span:has(> svg[viewBox="${OFFICIAL_FISH_VIEWBOX}"]) {
+/* Slot outlets wrap the fish in a display:contents div, so the svg is not a
+   direct child of the headline span. Match any descendant fish, not a direct svg. */
+[data-phase="hero"] span:has(svg[viewBox="${OFFICIAL_FISH_VIEWBOX}"]) {
   width: 36px;
   height: 36px;
   border-radius: var(--qunxing-radius);
   background: ${markImage} center / contain no-repeat;
 }
 
-[data-phase="hero"] span:has(> svg[viewBox="${OFFICIAL_FISH_VIEWBOX}"])::after {
+[data-phase="hero"] span:has(svg[viewBox="${OFFICIAL_FISH_VIEWBOX}"])::after {
   content: none;
 }
 
-[data-phase="hero"] span:has(> svg[viewBox="${OFFICIAL_FISH_VIEWBOX}"]) + span {
+[data-phase="hero"] span:has(svg[viewBox="${OFFICIAL_FISH_VIEWBOX}"]) + span {
   font-size: 0 !important;
 }
 
-[data-phase="hero"] span:has(> svg[viewBox="${OFFICIAL_FISH_VIEWBOX}"]) + span::after {
+[data-phase="hero"] span:has(svg[viewBox="${OFFICIAL_FISH_VIEWBOX}"]) + span::after {
   content: var(--qunxing-headline);
   font-size: 26px;
   font-weight: 500;
@@ -145,11 +147,11 @@ const css = `
   color: var(--dsw-alias-label-primary);
 }
 
-[data-phase="hero"] span:has(> svg[viewBox="${OFFICIAL_FISH_VIEWBOX}"]) + span + span {
+[data-phase="hero"] span:has(svg[viewBox="${OFFICIAL_FISH_VIEWBOX}"]) + span + span {
   font-size: 0 !important;
 }
 
-[data-phase="hero"] span:has(> svg[viewBox="${OFFICIAL_FISH_VIEWBOX}"]) + span + span::after {
+[data-phase="hero"] span:has(svg[viewBox="${OFFICIAL_FISH_VIEWBOX}"]) + span + span::after {
   content: var(--qunxing-badge);
   font-size: 12px;
   line-height: 18px;

@@ -1,7 +1,7 @@
 export const zh = {
   productName: '群兴电商Agent',
   mark: '兴',
-  headline: '群兴电商Agent',
+  headline: '群兴Agent',
   badge: '电商版',
   shortcuts: '快捷提问',
   shortcutProducts: '查商品',

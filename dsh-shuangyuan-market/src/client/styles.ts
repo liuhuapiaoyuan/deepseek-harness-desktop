@@ -1148,18 +1148,24 @@ a.dshAccountRow {
   opacity: 1;
 }
 
+.dshAccountLogoutRow {
+  display: flex;
+  justify-content: flex-end;
+}
+
 .dshAccountLogout {
   appearance: none;
-  width: 100%;
-  height: 44px;
+  width: auto;
+  min-width: 96px;
+  height: 32px;
   margin-top: 4px;
-  padding: 0 18px;
+  padding: 0 14px;
   border: 1px solid var(--dsw-alias-border-l2);
   border-radius: 999px;
   background: var(--dsw-alias-label-primary);
   color: var(--dsw-alias-bg-layer-2);
   font: inherit;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
 }

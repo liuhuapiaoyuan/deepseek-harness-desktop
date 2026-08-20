@@ -17,6 +17,13 @@ afterEach(() => {
 })
 
 describe('qunxing skin token publisher', () => {
+  it('uses 群兴Agent plus the commerce badge for the hero headline', () => {
+    expect(zh.headline).toBe('群兴Agent')
+    expect(zh.badge).toBe('电商版')
+    expect(en.headline).toBe('Qunxing Agent')
+    expect(en.badge).toBe('Commerce')
+  })
+
   it('publishes localized brand strings as CSS content values', () => {
     const dispose = publishQunxingSkin(tokensFrom(zh))
 
