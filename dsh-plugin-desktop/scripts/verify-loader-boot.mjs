@@ -85,6 +85,9 @@ try {
 
   const runtime = {
     platform: 'darwin',
+    updates: {
+      isPackaged: false,
+    },
     schedule(spec) {
       mountedSpec = spec
       return async () => { await mounted }

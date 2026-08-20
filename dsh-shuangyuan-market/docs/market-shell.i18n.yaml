@@ -1,4 +1,4 @@
 # Bilingual-pair consistency record. Both languages carry equal authority.
 # Update both files and record their Git blob hashes after editing either side.
-market-shell.md: 6e884228ebc6a10964a3e259f161b037b7531df7
-market-shell.zh.md: 46ea98eab34acfb2e47f6360ec9f78b5b25a8021
+market-shell.md: cb3743317cea9bc4736b55a1cd1256062d6a1c82
+market-shell.zh.md: 9386c0a663afd03c44ada2cab9a71a4ede319a18

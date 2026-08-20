@@ -20,7 +20,7 @@ describe('qunxing host plugin', () => {
     expect(manifest.dependencies ?? {}).not.toHaveProperty('dsh-plugin-desktop')
     expect(manifest.dependencies).toMatchObject({
       'dsh-plugin-qianchuan': '0.1.0-dev.0',
-      '@deepseek-ai/dsh-mcp-client': '0.1.0-rc.7',
+      '@deepseek-ai/dsh-mcp-client': '0.1.0-rc.8',
     })
     const patch = readFileSync(new URL('../cordis.patch.yml', import.meta.url), 'utf8')
     expect(patch).toContain('name: dsh-plugin-qunxing')

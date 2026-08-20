@@ -31,7 +31,7 @@ describe('qianchuan host plugin', () => {
     expect(manifest.dsh?.client).toBeUndefined()
     expect(manifest.bin).toEqual({ 'qianchuan-mcp': 'lib/mcp/stdio.js' })
     expect(manifest.peerDependencies).toMatchObject({
-      '@deepseek-ai/dsh-mcp-client': '0.1.0-rc.7',
+      '@deepseek-ai/dsh-mcp-client': '0.1.0-rc.8',
     })
     expect(manifest.peerDependenciesMeta?.['@deepseek-ai/dsh-mcp-client']).toBeUndefined()
     expect(manifest.dependencies ?? {}).not.toHaveProperty('@deepseek-ai/dsh-mcp-client')
